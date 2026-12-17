@@ -7,7 +7,7 @@ import { gradeColourOf, hasScores, itemGrades, itemVerdict, listingLinePoints, l
 import { tiersTooltip } from "../item/tiers-tooltip";
 import { currentModTiers } from "../item/possible-mods";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { openUrl } from "../open";
 import { invoke } from "@tauri-apps/api/core";
 import { modData } from "../mod-data";
 import { t } from "../i18n";
@@ -239,7 +239,13 @@ const priceError = ref("");
 const stale = computed(() => !!results.value && results.value.query !== JSON.stringify(currentQuery()));
 
 
-async function fetchMore() {
+/**
+ * Bumped for each item and league: an answer to an older search (the previous item's, slower
+ * than the new one) is dropped, never shown under the new item.
+ */
+let generation = 0;
+
+async function fetchMore(mine = generation) {
   const r = results.value;
   if (!r) return;
   const next = r.ids.slice(r.fetched, r.fetched + 10);
@@ -248,6 +254,7 @@ async function fetchMore() {
   loading.value = true;
   try {
     const raw = await invoke<any[]>("trade_fetch", { searchId: r.id, ids: next });
+    if (mine !== generation) return;
     r.listings.push(
       ...raw.filter((x) => x && !isOwn(x.listing?.account?.name ?? "")).map((x) => ({
         id: x.id,
@@ -266,39 +273,51 @@ async function fetchMore() {
       })),
     );
   } catch (e) {
-    priceError.value = errorText(e);
+    if (mine === generation) priceError.value = errorText(e);
   } finally {
-    loading.value = false;
-    nextTick(() => emit("layout"));
+    if (mine === generation) {
+      loading.value = false;
+      nextTick(() => emit("layout"));
+    }
   }
 }
 
 async function searchPrices() {
   if (loading.value) return;
+  const mine = generation;
   const query = currentQuery();
   loading.value = true;
   priceError.value = "";
   try {
     const r = await invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query });
+    if (mine !== generation) return;
     results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query) };
     loading.value = false;
     // The listings chosen in the options: 10 a request.
     const wanted = opts.value.listings === 20 ? 20 : 10;
     // Your own listings are left out: one more request when they took room (3 at most).
     for (let i = 0; i < 3 && results.value.listings.length < wanted && results.value.fetched < results.value.ids.length && !priceError.value; i++) {
-      await fetchMore();
+      await fetchMore(mine);
+      if (mine !== generation) return;
     }
     results.value.listings.splice(wanted);
   } catch (e) {
-    priceError.value = errorText(e);
+    if (mine === generation) priceError.value = errorText(e);
   } finally {
-    loading.value = false;
-    nextTick(() => emit("layout"));
+    if (mine === generation) {
+      loading.value = false;
+      nextTick(() => emit("layout"));
+    }
   }
 }
-// Each new item: its prices searched once, right away (two requests).
-watch(found, () => {
+// Each new item, or league: its prices searched once, right away (two requests). A search still
+// running for the previous one is left to finish unseen.
+watch([found, () => props.league], () => {
+  generation++;
+  loading.value = false;
   results.value = null;
+  opened.value = {};
+  travelled.value = {};
   searchPrices();
 }, { immediate: true });
 

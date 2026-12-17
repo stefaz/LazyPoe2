@@ -4,7 +4,7 @@
 // Alt + F (sellers): also the trade site's exchange offers, cheapest first, as the price check.
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { openUrl } from "../open";
 import type { ParsedItem } from "../item/parser";
 import { exchangeOffers, exchangeQuery, exchangeUrl, type Offer } from "../item/market";
 import { age, currencyIcon, currencyName, errorText } from "../item/listing";
@@ -68,9 +68,16 @@ const isOwn = (account: string) => {
   return own.value.includes("#") ? a === own.value : a.replace(/#\d+$/, "") === own.value;
 };
 
+/**
+ * Bumped for each currency and league: an answer for the previous one (slower than the new
+ * one) is dropped, never shown under the new name, where "Travel" would go to the wrong seller.
+ */
+let generation = 0;
+
 async function loadSellers() {
   const id = modData.exchange?.[props.name];
   if (!id || loading.value) return;
+  const mine = generation;
   loading.value = true;
   error.value = "";
   try {
@@ -78,14 +85,17 @@ async function loadSellers() {
       league: props.league,
       query: exchangeQuery(id, props.options?.saleType),
     });
+    if (mine !== generation) return;
     total.value = answer.total ?? 0;
     const wanted = props.options?.listings === 20 ? 20 : 10;
     offers.value = exchangeOffers(answer).filter((o) => !isOwn(o.account)).slice(0, wanted);
   } catch (e) {
-    error.value = errorText(e);
+    if (mine === generation) error.value = errorText(e);
   } finally {
-    loading.value = false;
-    layout();
+    if (mine === generation) {
+      loading.value = false;
+      layout();
+    }
   }
 }
 
@@ -110,11 +120,17 @@ async function travel(o: Offer) {
   }
 }
 
-// Sellers asked for: searched once per item (one request).
+// Sellers asked for: searched once per item and league (one request).
 watch(
-  () => [props.sellers, props.name] as const,
+  () => [props.sellers, props.name, props.league] as const,
   ([sellers], old) => {
-    if (old && old[1] !== props.name) offers.value = null;
+    if (old && (old[1] !== props.name || old[2] !== props.league)) {
+      generation++;
+      loading.value = false;
+      offers.value = null;
+      error.value = "";
+      travelled.value = {};
+    }
     if (sellers && !offers.value) loadSellers();
     layout();
   },

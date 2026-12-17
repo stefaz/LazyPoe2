@@ -8,49 +8,60 @@
 use std::thread::sleep;
 use std::time::Duration;
 
-use windows::Win32::UI::Input::KeyboardAndMouse::{INPUT, SendInput, VK_CONTROL, VK_MENU, VK_RETURN, VK_SHIFT, VK_V};
-
-use crate::item_copy::key;
-use crate::win::is_key_down;
+use crate::vk;
+use crate::win::{is_key_down, send_keys};
 
 /// Time for the game to read the pasted text before the clipboard gets the user's text back.
 const PASTE_DELAY: Duration = Duration::from_millis(150);
 
 /// Types `command` in the game's chat and sends it. The user's clipboard text is restored afterwards.
 pub fn send(command: &str) -> Result<(), String> {
+    // Not during an item copy, nor twice at once: the second would keep the command as the
+    // "previous" text and give it back instead of the user's.
+    let _turn = crate::clipboard_turn().ok_or("the clipboard is in use (an item copy or a chat command)")?;
     let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;
     let previous = clipboard.get_text().ok();
     clipboard.set_text(command.to_string()).map_err(|e| e.to_string())?;
 
-    let mut inputs = Vec::new();
+    let mut keys = Vec::new();
     // Modifiers still held from the user's shortcut would change the keys (Alt + Enter: full screen).
-    for vk in [VK_CONTROL, VK_MENU, VK_SHIFT] {
-        if is_key_down(vk) {
-            inputs.push(key(vk, true));
+    for modifier in [vk::CONTROL, vk::MENU, vk::SHIFT] {
+        if is_key_down(modifier) {
+            keys.push((modifier, true));
         }
     }
-    inputs.extend([
-        key(VK_RETURN, false),
-        key(VK_RETURN, true),
-        key(VK_CONTROL, false),
-        key(VK_V, false),
-        key(VK_V, true),
-        key(VK_CONTROL, true),
-        key(VK_RETURN, false),
-        key(VK_RETURN, true),
+    keys.extend([
+        (vk::RETURN, false),
+        (vk::RETURN, true),
+        (vk::CONTROL, false),
+        (vk::V, false),
+        (vk::V, true),
+        (vk::CONTROL, true),
+        (vk::RETURN, false),
+        (vk::RETURN, true),
     ]);
     // All at once, like Exiled Exchange: the game reads them in the same frame or so, and the
     // chat opens and closes before it is drawn. One SendInput call keeps them in order, with no
     // other input in between.
-    // SAFETY: fully initialised keyboard events.
-    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
-    if sent as usize != inputs.len() {
-        return Err(format!("{sent} of {} key events sent", inputs.len()));
-    }
+    let sent = send_keys(&keys);
 
+    // Given back even when not every key went: the game may have pasted it all the same.
     sleep(PASTE_DELAY);
-    if let Some(previous) = previous {
+    // Unless the user copied something else meanwhile.
+    if let Some(previous) = previous
+        && clipboard.get_text().ok().as_deref() == Some(command)
+    {
         let _ = clipboard.set_text(previous);
+    }
+    // Linux (X11): the clipboard's text is served by whoever set it, as long as it lives.
+    // Dropped here, the user's text given back would be gone without a clipboard manager.
+    #[cfg(target_os = "linux")]
+    {
+        static KEEP: std::sync::Mutex<Option<arboard::Clipboard>> = std::sync::Mutex::new(None);
+        *KEEP.lock().unwrap_or_else(|e| e.into_inner()) = Some(clipboard);
+    }
+    if sent != keys.len() {
+        return Err(format!("{sent} of {} key events sent", keys.len()));
     }
     Ok(())
 }

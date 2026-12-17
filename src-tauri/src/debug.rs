@@ -37,10 +37,11 @@ fn path() -> Option<PathBuf> {
     log::path().and_then(|p| p.parent()).map(|dir| dir.join("debug-report.txt"))
 }
 
-/// Replaces the user's profile folder in paths, so the report doesn't carry their Windows name.
+/// Replaces the user's profile folder in paths, so the report doesn't carry their user name.
 fn anonymize(text: &str) -> String {
-    match std::env::var("USERPROFILE") {
-        Ok(profile) if !profile.is_empty() => text.replace(&profile, "%USERPROFILE%"),
+    let (home, shown) = if cfg!(windows) { ("USERPROFILE", "%USERPROFILE%") } else { ("HOME", "~") };
+    match std::env::var(home) {
+        Ok(profile) if !profile.is_empty() => text.replace(&profile, shown),
         _ => text.to_string(),
     }
 }
@@ -144,12 +145,11 @@ pub fn debug_report(app: AppHandle) -> String {
 /// Opens the report file in the default text editor.
 #[tauri::command]
 pub fn open_debug_report(app: AppHandle) -> Result<(), String> {
-    use tauri_plugin_opener::OpenerExt;
     let path = path().ok_or("no log folder")?;
     if !path.exists() {
         let _ = fs::write(&path, "");
     }
-    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+    crate::external::open(&app, &path.to_string_lossy())
 }
 
 #[cfg(test)]

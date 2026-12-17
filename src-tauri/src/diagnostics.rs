@@ -1,14 +1,15 @@
-//! "Copy diagnostic info": a report to paste into a bug report. Version, Windows, the game
+//! "Copy diagnostic info": a report to paste into a bug report. Version, system, the game
 //! window, settings and the end of the log; no donor name or code, nothing personal.
 
 use tauri::AppHandle;
-use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
-use windows::core::{HSTRING, w};
 
 use crate::{log, settings, supporter, win};
 
 /// A string value under HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion.
+#[cfg(windows)]
 fn windows_value(name: &str) -> Option<String> {
+    use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
+    use windows::core::{HSTRING, w};
     let mut buffer = [0u16; 128];
     let mut size = (buffer.len() * 2) as u32;
     // SAFETY: the buffer and its size in bytes are passed together.
@@ -30,7 +31,8 @@ fn windows_value(name: &str) -> Option<String> {
     Some(String::from_utf16_lossy(&buffer[..len]))
 }
 
-fn windows_version() -> String {
+#[cfg(windows)]
+fn system_version() -> String {
     let product = windows_value("ProductName").unwrap_or_else(|| "Windows".into());
     let display = windows_value("DisplayVersion").unwrap_or_default();
     let build = windows_value("CurrentBuildNumber").unwrap_or_default();
@@ -43,6 +45,22 @@ fn windows_version() -> String {
     format!("{product} {display} (build {build})")
 }
 
+/// The distribution (os-release), the desktop and its display server: what the overlay depends on.
+#[cfg(target_os = "linux")]
+fn system_version() -> String {
+    let os = std::fs::read_to_string("/etc/os-release")
+        .ok()
+        .and_then(|text| {
+            text.lines()
+                .find_map(|l| l.strip_prefix("PRETTY_NAME="))
+                .map(|v| v.trim_matches('"').to_string())
+        })
+        .unwrap_or_else(|| "Linux".into());
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_else(|_| "unknown desktop".into());
+    let session = std::env::var("XDG_SESSION_TYPE").unwrap_or_else(|_| "unknown".into());
+    format!("{os}, {desktop} ({session} session)")
+}
+
 /// Version, system, game window and settings: the head of both reports.
 pub fn summary(app: &AppHandle) -> String {
     let s = settings::current(app);
@@ -53,8 +71,10 @@ pub fn summary(app: &AppHandle) -> String {
     };
     [
         format!("LazyPoe2 {}", app.package_info().version),
-        format!("System: {}", windows_version()),
+        format!("System: {}", system_version()),
         format!("Game window: {game}"),
+        #[cfg(target_os = "linux")]
+        format!("Display: {}", win::display_info()),
         format!(
             "Shortcuts: mod check = {}, stays open = {}, screen read = {}, price check = {}, trade site = {}, compare = {}, keep open = {}, close = {}",
             shortcuts.mod_check.label,
@@ -134,10 +154,9 @@ pub fn diagnostic_info(app: AppHandle) -> String {
 /// Opens the log file in the default text editor.
 #[tauri::command]
 pub fn open_log(app: AppHandle) -> Result<(), String> {
-    use tauri_plugin_opener::OpenerExt;
     let path = log::path().ok_or("no log file")?;
     if !path.exists() {
         log::line("Log opened from the settings.");
     }
-    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+    crate::external::open(&app, &path.to_string_lossy())
 }

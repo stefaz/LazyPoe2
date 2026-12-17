@@ -23,8 +23,6 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri-plugin-global-shortcut = "2.4.1"
 arboard = "3.7.0"
-windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_System_SystemInformation", "Win32_System_Registry", "Win32_Security_Cryptography", "Win32_System_Memory", "Win32_System_DataExchange", "Foundation", "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams"] }
-windows-future = "0.101.0"
 tauri-plugin-updater = "2.14.1"
 tauri-plugin-process = "2.4.0"
 tauri-plugin-opener = "2.7.3"
@@ -35,6 +33,17 @@ tauri-plugin-autostart = "2.7.0"
 tauri-plugin-single-instance = "2.5.5"
 tauri-plugin-http = "2.10.0"
 tauri-plugin-dialog = "2"
+
+# Windows: Win32 (windows, input, clipboard, DPAPI) and Windows.Media.Ocr.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_System_SystemInformation", "Win32_System_Registry", "Win32_Security_Cryptography", "Win32_System_Memory", "Win32_System_DataExchange", "Foundation", "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams"] }
+windows-future = "0.101.0"
+
+# Linux: X11 (through XWayland on a Wayland desktop) for the game window, keys and clipboard.
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "0.13", features = ["xtest", "randr", "xfixes", "xinput"] }
+raw-window-handle = "0.6"
+libc = "0.2"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

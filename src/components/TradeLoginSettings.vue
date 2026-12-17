@@ -4,11 +4,12 @@
 // only shows ******. Also the user's account name, so the price check hides their own listings.
 import { onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { openUrl } from "../open";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
 import { DEFAULT_TRADE_OPTIONS } from "../item/trade";
 import { t } from "../i18n";
+import { isLinux } from "../platform";
 
 const settings = ref<Settings | null>(null);
 const saved = ref(false);
@@ -66,7 +67,13 @@ async function saveLogin() {
 }
 
 async function removeLogin() {
-  await invoke("trade_login_clear");
+  try {
+    await invoke("trade_login_clear");
+  } catch (e) {
+    // Still saved: it would come back at the next start.
+    message.value = String(e);
+    return;
+  }
   saved.value = false;
   editing.value = false;
   message.value = t("Login removed from this PC.");
@@ -114,7 +121,13 @@ onUnmounted(() => unlisten?.());
         {{ t("Anyone who has it is logged in as you: never share it, never post it. GGG doesn't officially allow tools to use it: use it at your own risk; LazyPoe2 can't be held responsible.") }}
       </p>
       <p>
-        {{ t("LazyPoe2 keeps it encrypted on this PC (only your Windows account can read it), sends it only to pathofexile.com, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.") }}
+        {{
+          t(
+            isLinux
+              ? "LazyPoe2 keeps it on this PC in a file only your Linux account can read, sends it only to pathofexile.com, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working."
+              : "LazyPoe2 keeps it encrypted on this PC (only your Windows account can read it), sends it only to pathofexile.com, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.",
+          )
+        }}
       </p>
     </div>
 

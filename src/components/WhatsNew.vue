@@ -2,7 +2,7 @@
 // "What's new": once, the first time an updated version starts. The main window opens for it.
 // It lists the last 10 releases, the ones new since the last time marked as such.
 import { onMounted, ref } from "vue";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { openUrl } from "../open";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getSettings, saveSettings } from "../settings";

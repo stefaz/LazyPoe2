@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Support LazyPoe2" bar, fixed at the bottom of the main window; hidden for donors.
 import { ref } from "vue";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { openUrl } from "../open";
 import { DONATE_URL } from "../links";
 import { t } from "../i18n";
 

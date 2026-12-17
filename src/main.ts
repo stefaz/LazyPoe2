@@ -1,6 +1,7 @@
 import { createApp } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import App from "./App.vue";
+import "@fontsource-variable/arimo/wght.css";
 
 /** An unexpected error in this window: logged and shown in the main window (crash.rs). */
 function reportCrash(error: unknown) {

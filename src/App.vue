@@ -18,7 +18,9 @@ const isOverlay = view === "overlay";
 
 <style>
 :root {
-  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
+  /* Arimo (bundled) has Arial's letter widths: where Arial is missing (Linux), the overlay's
+     fixed-width columns still fit their text. */
+  font-family: Inter, Avenir, Helvetica, Arial, "Arimo Variable", sans-serif;
   font-size: 15px;
   color: #e8e2d0;
   background-color: #14110e;

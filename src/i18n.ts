@@ -33,10 +33,12 @@ const FR: Record<string, string> = {
   "Opens the item's search on the trade site, in your browser.": "Ouvre la recherche de l'objet sur le site de trade, dans votre navigateur.",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.": "Une pierre de passage ou une tablette copiée avec la vérif. des mods : marquez ses modificateurs bloquants, dangereux ou voulus pour votre build.",
   "On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.": "Sur le Runeshape tome, le prix de chaque rune. Au Well of Souls, le tier de chaque option. Expérimental : lit l'écran (OCR de Windows) et peut rater ou mal lire une ligne.",
+  "On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Tesseract OCR) and may miss or misread a line.": "Sur le Runeshape tome, le prix de chaque rune. Au Well of Souls, le tier de chaque option. Expérimental : lit l'écran (OCR Tesseract) et peut rater ou mal lire une ligne.",
   "Types /hideout in the game chat.": "Tape /hideout dans le chat du jeu.",
   "Set a key in the Options": "Choisissez une touche dans les Options",
   "Experimental OCR: a line may be missed or misread": "OCR expérimental : une ligne peut être ratée ou mal lue",
   "Development build: set it in the installed LazyPoe2, or this build would start with Windows.": "Version de développement : réglez-le dans LazyPoe2 installé, sinon c'est cette version qui démarrerait avec Windows.",
+  "Development build: set it in the installed LazyPoe2, or this build would start when you log in.": "Version de développement : réglez-le dans LazyPoe2 installé, sinon c'est cette version qui démarrerait à l'ouverture de session.",
   "Help": "Aide",
   "(no key set)": "(aucune touche)",
   "Detailed help: how to use each feature": "Aide détaillée : comment utiliser chaque fonction",
@@ -60,6 +62,7 @@ const FR: Record<string, string> = {
   "Runeshape tome: open it and press {key}: each reward's price shows beside its line, until the tome closes.": "Runeshape tome : ouvrez-le et appuyez sur {key} : le prix de chaque récompense s'affiche à côté de sa ligne, jusqu'à la fermeture du tome.",
   "Well of Souls: check your item first ({mod}), then press {key} on the options offered: each one's tier shows.": "Well of Souls : vérifiez d'abord votre objet ({mod}), puis appuyez sur {key} sur les options proposées : le tier de chacune s'affiche.",
   "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.": "Elle lit l'écran avec l'OCR de Windows, seulement quand vous appuyez sur la touche : une ligne peut parfois être ratée ou mal lue.",
+  "It reads the screen with Tesseract OCR, only when you press the key: a line may now and then be missed or misread.": "Elle lit l'écran avec l'OCR Tesseract, seulement quand vous appuyez sur la touche : une ligne peut parfois être ratée ou mal lue.",
   "Press {key}: /hideout is typed in the game chat.": "Appuyez sur {key} : /hideout est tapé dans le chat du jeu.",
   "It closes when you click next to it, move the mouse away (hold {keep} to keep it), press {close} or leave the game.": "Il se ferme quand vous cliquez à côté, éloignez la souris (maintenez {keep} pour le garder), appuyez sur {close} ou quittez le jeu.",
   "The pin keeps it open: then move it and resize it from its edges.": "L'épingle le garde ouvert : déplacez-le et redimensionnez-le alors par ses bords.",
@@ -221,6 +224,7 @@ const FR: Record<string, string> = {
   // ---- Options: startup and window, language
   "Startup and window": "Démarrage et fenêtre",
   "Start with Windows": "Démarrer avec Windows",
+  "Start when you log in": "Démarrer à l'ouverture de session",
   "LazyPoe2 waits in the tray, ready when you start the game.": "LazyPoe2 attend dans la zone de notification, prêt quand vous lancez le jeu.",
   "Hot corner": "Coin actif",
   "Keep the mouse in a corner of any screen to open LazyPoe2.": "Gardez la souris dans un coin de n'importe quel écran pour ouvrir LazyPoe2.",
@@ -232,6 +236,7 @@ const FR: Record<string, string> = {
     "Vous pouvez aussi définir un raccourci pour ouvrir la fenêtre (section Raccourcis), ou cliquer sur l'icône de la zone de notification.",
   Language: "Langue",
   "Automatic (Windows language)": "Automatique (langue de Windows)",
+  "Automatic (system language)": "Automatique (langue du système)",
   "Items copied from a French game client are read too, whatever this setting.":
     "Les objets copiés depuis un jeu en français sont aussi lus, quel que soit ce réglage.",
 
@@ -462,6 +467,8 @@ const FR: Record<string, string> = {
     "Quiconque l'a est connecté à votre place : ne le partagez jamais, ne le publiez jamais. GGG n'autorise pas officiellement les outils à l'utiliser : à vos risques ; LazyPoe2 ne peut pas en être tenu responsable.",
   "LazyPoe2 keeps it encrypted on this PC (only your Windows account can read it), sends it only to pathofexile.com, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.":
     "LazyPoe2 le garde chiffré sur ce PC (seul votre compte Windows peut le lire), ne l'envoie qu'à pathofexile.com et ne l'écrit jamais dans ses journaux ni ses infos de diagnostic. Se déconnecter du site le rend inutilisable.",
+  "LazyPoe2 keeps it on this PC in a file only your Linux account can read, sends it only to pathofexile.com, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.":
+    "LazyPoe2 le garde sur ce PC dans un fichier que seul votre compte Linux peut lire, ne l'envoie qu'à pathofexile.com et ne l'écrit jamais dans ses journaux ni ses infos de diagnostic. Se déconnecter du site le rend inutilisable.",
   Remove: "Retirer",
   Save: "Enregistrer",
   "Where do I find it?": "Où le trouver ?",
@@ -587,6 +594,7 @@ const FR: Record<string, string> = {
   "One profile per build: what's dangerous for one character may be fine for another. The overlay uses the one picked here, and can switch.": "Un profil par build : ce qui est dangereux pour un personnage peut convenir à un autre. L'overlay utilise celui choisi ici, et peut en changer.",
   "Read the screen ({key})": "Lire l'écran ({key})",
   "For what can't be copied. On the Well of Souls: the tier of each option, for the last item you checked. On the Runeshape tome: the price of each rune beside its line, until you close it. LazyPoe2 reads the screen with Windows' text recognition only when you press the key, and sends nothing to the game. Turned off, the key goes back to the game.": "Pour ce qui ne peut pas être copié. Au Puits des âmes : le tier de chaque choix, pour le dernier objet vérifié. Sur le tome Runeshape : le prix de chaque rune à côté de sa ligne, jusqu'à ce que vous le fermiez. LazyPoe2 lit l'écran avec la reconnaissance de texte de Windows seulement quand vous appuyez sur la touche, et n'envoie rien au jeu. Désactivé, la touche revient au jeu.",
+  "For what can't be copied. On the Well of Souls: the tier of each option, for the last item you checked. On the Runeshape tome: the price of each rune beside its line, until you close it. LazyPoe2 reads the screen with Tesseract (the tesseract-ocr package) only when you press the key, and sends nothing to the game. Turned off, the key goes back to the game.": "Pour ce qui ne peut pas être copié. Au Puits des âmes : le tier de chaque choix, pour le dernier objet vérifié. Sur le tome Runeshape : le prix de chaque rune à côté de sa ligne, jusqu'à ce que vous le fermiez. LazyPoe2 lit l'écran avec Tesseract (le paquet tesseract-ocr) seulement quand vous appuyez sur la touche, et n'envoie rien au jeu. Désactivé, la touche revient au jeu.",
   "Prices (poe.ninja)": "Prix (poe.ninja)",
   "Turn prices on in Options → Prices to see what the items on screen are worth.": "Activez les prix dans Options → Prix pour voir ce que valent les objets à l'écran.",
   "Tiers for your last item checked:": "Tiers pour votre dernier objet vérifié :",

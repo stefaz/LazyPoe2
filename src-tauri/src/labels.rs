@@ -3,12 +3,7 @@
 //! the screen. Nothing is sent to the game.
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
-use windows::Win32::Foundation::HWND;
-use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
-};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize};
 
 use crate::{ocr, win};
 
@@ -48,10 +43,6 @@ struct LabelsEvent {
     names: Vec<String>,
 }
 
-fn hwnd(window: &WebviewWindow) -> Option<HWND> {
-    window.hwnd().ok().map(|h| HWND(h.0 as _))
-}
-
 /// Shows the labels over the game window, the mouse going through them.
 #[tauri::command]
 pub fn show_labels(app: AppHandle, labels: Vec<Label>, watch: Area, names: Vec<String>) -> Result<(), String> {
@@ -61,18 +52,9 @@ pub fn show_labels(app: AppHandle, labels: Vec<Label>, watch: Area, names: Vec<S
     window.set_position(PhysicalPosition::new(game.left, game.top)).map_err(|e| e.to_string())?;
     let relative = labels.into_iter().map(|l| Label { x: l.x - game.left, y: l.y - game.top, ..l }).collect();
     let _ = app.emit_to(LABELS, "labels", LabelsEvent { labels: relative, watch: Some(watch), names });
-    let hwnd = hwnd(&window).ok_or("no labels window handle")?;
-    // SAFETY: a live window handle of this app. Click-through (transparent to the mouse) and
-    // never activated: the game keeps the focus and every click.
-    unsafe {
-        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-        let wanted = (WS_EX_NOACTIVATE.0 | WS_EX_TRANSPARENT.0 | WS_EX_LAYERED.0) as isize;
-        if style & wanted != wanted {
-            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style | wanted);
-        }
-        let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-    }
+    // Click-through (transparent to the mouse) and never activated: the game keeps the focus
+    // and every click.
+    win::show_click_through(&window)?;
     crate::debug::line("[labels] shown");
     Ok(())
 }
@@ -80,10 +62,7 @@ pub fn show_labels(app: AppHandle, labels: Vec<Label>, watch: Area, names: Vec<S
 #[tauri::command]
 pub fn hide_labels(app: AppHandle) {
     if let Some(window) = app.get_webview_window(LABELS) {
-        if let Some(hwnd) = hwnd(&window) {
-            // SAFETY: a live window handle of this app.
-            let _ = unsafe { ShowWindow(hwnd, SW_HIDE) };
-        }
+        win::hide_window(&window);
         let _ = app.emit_to(LABELS, "labels", LabelsEvent { labels: Vec::new(), watch: None, names: Vec::new() });
         crate::debug::line("[labels] hidden");
     }

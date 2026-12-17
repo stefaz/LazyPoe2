@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
+import { getCurrentWindow, PhysicalPosition, PhysicalSize } from "@tauri-apps/api/window";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
 import { scoreSkipped } from "../item/item-rules";
@@ -24,7 +24,7 @@ import { priceLabel, prices, refreshPrices, resolveLeague } from "../prices";
 import { modData } from "../mod-data";
 import { tradeSearch, tradeUrl } from "../item/trade";
 import { debugLog } from "../debug";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { openUrl } from "../open";
 import { DONATE_URL } from "../links";
 
 type ResizeDirection = Parameters<ReturnType<typeof getCurrentWindow>["startResizeDragging"]>[0];
@@ -96,8 +96,21 @@ const isMap = computed(() => !!item.value && isMapItem(item.value) && settings.v
 const screenRead = ref<{ lines: ScreenLine[]; error: string | null } | null>(null);
 /** The league searched (the one chosen at the top of the options; "" = the current one). */
 const league = ref("Standard");
+/** The current league was found (poe.ninja answered): else it's asked again at the next item. */
+let leagueFound = false;
+/** Only the latest lookup counts: a slow one mustn't overwrite a league chosen since. */
+let leagueAsked = 0;
 async function refreshLeague() {
-  league.value = await resolveLeague(settings.value?.prices?.league ?? "").catch(() => "Standard");
+  const mine = ++leagueAsked;
+  try {
+    const found = await resolveLeague(settings.value?.prices?.league ?? "");
+    if (mine !== leagueAsked) return;
+    league.value = found;
+    leagueFound = true;
+  } catch {
+    // poe.ninja unreachable (no network yet, at startup): the last league found is kept.
+    if (mine === leagueAsked) leagueFound = false;
+  }
 }
 /** Donors don't see the "Support LazyPoe2" line at the bottom. */
 const supporter = ref(true);
@@ -162,6 +175,13 @@ async function show(keepColumns = false) {
     height = measure();
   }
   await fitWindow(contentWidth() * zoom.value, Math.min(height, maxHeight));
+  // The page as laid out: text wider than its column (a wider font, a display scale) shows here.
+  debugLog(() => {
+    const el = panel.value;
+    const widest = el ? Math.max(...[...el.querySelectorAll<HTMLElement>("*")].map((e) => e.getBoundingClientRect().right)) : 0;
+    const font = el ? getComputedStyle(el).fontFamily : "";
+    return `[overlay] page ${window.innerWidth}x${window.innerHeight} css px, wanted ${Math.round(contentWidth() * zoom.value)} wide, devicePixelRatio ${window.devicePixelRatio}, panel ${el?.clientWidth}/${el?.scrollWidth} wide, content reaches x=${Math.round(widest)}, Arimo loaded ${document.fonts.check('15px "Arimo Variable"')}, font ${font}`;
+  });
 }
 
 let saveTimer: number | undefined;
@@ -246,7 +266,9 @@ async function toggleCurrencyBar() {
   if (detached.value) {
     // Keep the text size: widen or narrow the window by the bar's width.
     markAutoResize();
-    await getCurrentWindow().setSize(new LogicalSize(contentWidth() * zoom.value, window.innerHeight));
+    // In screen pixels from the page's own ratio (on Linux, Tauri's logical pixels can differ).
+    const ratio = window.devicePixelRatio;
+    await getCurrentWindow().setSize(new PhysicalSize(Math.round(contentWidth() * zoom.value * ratio), Math.round(window.innerHeight * ratio)));
   }
 }
 
@@ -266,7 +288,8 @@ function naturalHeight(): number {
  * its height follows, as far as the game window allows; its place and width stay the user's.
  */
 async function onLayout() {
-  if (!item.value) return;
+  // Closed (Escape, a click outside): a search answering late doesn't bring it back.
+  if (!item.value || !shown.value) return;
   if (!detached.value) return show(true);
   markAutoResize();
   await invoke("fit_overlay_height", { contentHeight: naturalHeight() });
@@ -274,7 +297,7 @@ async function onLayout() {
 
 /** A tooltip taller than the window: grow it (down to the game's height), then back. */
 async function onTooltipSpace(event: Event) {
-  if (detached.value || !item.value) return;
+  if (detached.value || !item.value || !shown.value) return;
   const wanted = (event as CustomEvent<{ height: number }>).detail.height;
   const maxHeight = await invoke<number>("overlay_max_height");
   const height = Math.min(Math.max(measure(), wanted), maxHeight);
@@ -398,6 +421,9 @@ onMounted(async () => {
     await listen<ItemCopyEvent>("item-copy", ({ payload }) => {
       if (!forMe(payload.window)) return;
       screenRead.value = null;
+      // The current league wasn't found yet (no network at startup): asked again. The price
+      // panels search again once it's known.
+      if (!leagueFound) refreshLeague();
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
         itemText.value = payload.text;
@@ -418,9 +444,17 @@ onMounted(async () => {
       show();
     }),
   );
+  // The page's pixel ratio first: the backend sizes this window with it (see page_scale).
+  await reportPixelRatio();
   // Listening: checks can be sent to this window.
   invoke("overlay_ready").catch(() => {});
 });
+
+/** Tells the backend this page's pixel ratio, now and whenever it changes (another screen, scale). */
+async function reportPixelRatio() {
+  await invoke("page_scale", { ratio: window.devicePixelRatio }).catch(() => {});
+  matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener("change", () => reportPixelRatio(), { once: true });
+}
 onUnmounted(() => {
   unlisteners.forEach((unlisten) => unlisten());
   window.removeEventListener("blur", onBlur);

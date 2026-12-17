@@ -2,6 +2,7 @@
 // Main window's help: what LazyPoe2 does, each feature with its shortcut (as set in the options).
 import { computed } from "vue";
 import { t } from "../i18n";
+import { isLinux } from "../platform";
 import type { Binding, Settings } from "../settings";
 
 const props = defineProps<{ settings: Settings | null }>();
@@ -48,7 +49,9 @@ const features = computed<Feature[]>(() => {
       icon: "👁",
       name: "Screen read",
       key: keys?.screenRead,
-      text: "On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.",
+      text: isLinux
+        ? "On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Tesseract OCR) and may miss or misread a line."
+        : "On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.",
     },
     !!s?.chatCommands && {
       icon: "🏠",

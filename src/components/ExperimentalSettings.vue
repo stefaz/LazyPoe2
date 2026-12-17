@@ -4,6 +4,7 @@ import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
 import { t } from "../i18n";
+import { isLinux } from "../platform";
 
 const settings = ref<Settings | null>(null);
 
@@ -66,7 +67,9 @@ onUnmounted(() => unlisten?.());
         <span class="name">{{ t("Read the screen ({key})", { key: settings.shortcuts.screenRead?.label || t("Not set") }) }}</span>
         <span class="help">{{
           t(
-            "For what can't be copied. On the Well of Souls: the tier of each option, for the last item you checked. On the Runeshape tome: the price of each rune beside its line, until you close it. LazyPoe2 reads the screen with Windows' text recognition only when you press the key, and sends nothing to the game. Turned off, the key goes back to the game.",
+            isLinux
+              ? "For what can't be copied. On the Well of Souls: the tier of each option, for the last item you checked. On the Runeshape tome: the price of each rune beside its line, until you close it. LazyPoe2 reads the screen with Tesseract (the tesseract-ocr package) only when you press the key, and sends nothing to the game. Turned off, the key goes back to the game."
+              : "For what can't be copied. On the Well of Souls: the tier of each option, for the last item you checked. On the Runeshape tome: the price of each rune beside its line, until you close it. LazyPoe2 reads the screen with Windows' text recognition only when you press the key, and sends nothing to the game. Turned off, the key goes back to the game.",
           )
         }}</span>
       </span>

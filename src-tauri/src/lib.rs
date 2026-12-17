@@ -3,6 +3,7 @@ mod chat_command;
 mod crash;
 mod debug;
 mod diagnostics;
+mod external;
 mod hot_corner;
 mod hotkeys;
 mod item_copy;
@@ -16,6 +17,12 @@ mod supporter;
 mod trade;
 mod trade_session;
 mod tray;
+mod vk;
+/// The platform: Win32 on Windows, X11 on Linux, behind the same functions.
+#[cfg(windows)]
+mod win;
+#[cfg(target_os = "linux")]
+#[path = "x11.rs"]
 mod win;
 
 use serde::Serialize;
@@ -43,8 +50,22 @@ pub fn mod_check_repeating() -> bool {
     LAST_TRIGGER.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|at| at.elapsed() < REPEAT_WINDOW)
 }
 
-/// A copy is in progress: another one would fight over the clipboard.
-static COPYING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The clipboard is in use (an item copy, a chat command): another use would fight over it.
+static CLIPBOARD_BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// One use of the clipboard. Given back when it goes, on every way out (an early return too).
+pub(crate) struct ClipboardTurn;
+
+/// The clipboard for one use, unless something else is using it.
+pub(crate) fn clipboard_turn() -> Option<ClipboardTurn> {
+    (!CLIPBOARD_BUSY.swap(true, std::sync::atomic::Ordering::SeqCst)).then_some(ClipboardTurn)
+}
+
+impl Drop for ClipboardTurn {
+    fn drop(&mut self) {
+        CLIPBOARD_BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+}
 
 /// `sticky`: the overlay doesn't close when the mouse moves away (Escape or a click outside do).
 /// What a mod check is for, besides showing the item.
@@ -82,10 +103,10 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
             return;
         }
     }
-    if COPYING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+    let Some(turn) = clipboard_turn() else {
         debug::line("[copy] ignored: a copy is already in progress");
         return;
-    }
+    };
     let Some(game) = win::game_client_rect() else {
         debug::line("[copy] ignored: no game window");
         return;
@@ -114,7 +135,7 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
     // Clipboard polling blocks, so keep it off the shortcut thread.
     std::thread::spawn(move || {
         let copied = item_copy::copy_hovered_item(&shortcut_keys);
-        COPYING.store(false, std::sync::atomic::Ordering::SeqCst);
+        drop(turn);
         let event = match copied {
             Ok(text) => {
                 debug::line(format!("[copy] item text received:\n{text}"));
@@ -182,7 +203,7 @@ fn screen_reread(app: AppHandle, area: labels::Area) {
     });
 }
 
-/// Screen read: one capture of the game window, read with Windows' OCR, for what can't be
+/// Screen read: one capture of the game window, read with the system's OCR, for what can't be
 /// copied (the Well of Souls' options…). Nothing is sent to the game.
 pub fn on_screen_read(app: &AppHandle) {
     debug::line("[ocr] screen read pressed");
@@ -238,6 +259,8 @@ fn screen_read(app: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    win::prefer_x11();
     tauri::Builder::default()
         // Must be the first plugin: a second launch just shows the running copy's window.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main_window(app)))
@@ -267,6 +290,7 @@ pub fn run() {
             overlay::remember_overlay_position,
             overlay::fit_overlay_height,
             overlay::overlay_ready,
+            overlay::page_scale,
             labels::show_labels,
             labels::hide_labels,
             labels::read_region,
@@ -296,6 +320,7 @@ pub fn run() {
             crash::test_crash,
             diagnostics::diagnostic_info,
             diagnostics::open_log,
+            external::open_url,
             debug::debug_status,
             debug::debug_record,
             debug::debug_line,
@@ -312,6 +337,7 @@ pub fn run() {
             tray::create(app)?;
             // Loaded here unless a window already asked for them (see SettingsState).
             settings::current(&handle);
+            win::init();
             hotkeys::start_mouse_hook(handle.clone());
             hot_corner::start(handle.clone());
             let watch = handle.clone();

@@ -3,6 +3,7 @@
 // options) and how to use it, in a few steps.
 import { computed } from "vue";
 import { t } from "../i18n";
+import { isLinux } from "../platform";
 import type { Binding, Settings } from "../settings";
 
 const props = defineProps<{ settings: Settings | null }>();
@@ -82,7 +83,9 @@ const sections = computed<Section[]>(() => {
       steps: [
         "Runeshape tome: open it and press {key}: each reward's price shows beside its line, until the tome closes.",
         "Well of Souls: check your item first ({mod}), then press {key} on the options offered: each one's tier shows.",
-        "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.",
+        isLinux
+          ? "It reads the screen with Tesseract OCR, only when you press the key: a line may now and then be missed or misread."
+          : "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.",
       ].map((step) => t(step, { key: keyLabel(k?.screenRead), mod })),
     },
     !!s?.chatCommands && {
