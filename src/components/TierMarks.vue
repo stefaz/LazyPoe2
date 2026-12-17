@@ -115,32 +115,32 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
 .tier-marks.wide { flex-basis: 100%; }
 .score { display: inline-flex; align-items: center; gap: 0.15rem; }
 .score input { width: 3.8em; }
-.score.on input { border-color: #2f6a8a; color: #8fc8e8; }
+.score.on input { border-color: #2f6a8a; color: var(--info); }
 .per-tier {
-  background: #1e1a15; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.3rem;
+  background: var(--surface); color: var(--text-4); border: 1px solid var(--line); border-radius: 3px; padding: 0 0.3rem;
   cursor: pointer; font: inherit; font-size: 0.8em;
 }
-.per-tier.open { color: #8fc8e8; border-color: #2f6a8a; }
-.tiers { display: flex; flex-wrap: wrap; gap: 0.3rem; flex-basis: 100%; font-size: 0.85em; color: #8a8170; }
+.per-tier.open { color: var(--info); border-color: #2f6a8a; }
+.tiers { display: flex; flex-wrap: wrap; gap: 0.3rem; flex-basis: 100%; font-size: 0.85em; color: var(--text-4); }
 .tiers label { display: inline-flex; align-items: center; gap: 0.15rem; }
 .tiers input { width: 2.4em; }
 .score input, .tiers input {
-  text-align: center; padding: 0 0.1rem; background: #14110e; color: #e8e2d0;
-  border: 1px solid #3a342a; border-radius: 3px; font: inherit; font-size: 0.9em;
+  text-align: center; padding: 0 0.1rem; background: var(--bg); color: var(--text);
+  border: 1px solid var(--control); border-radius: 3px; font: inherit; font-size: 0.9em;
 }
 .score input::placeholder, .tiers input::placeholder { color: #5a5246; }
 .mark { display: inline-flex; align-items: center; gap: 0.1rem; }
 .mark button {
-  background: #1e1a15; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.25rem; cursor: pointer; font: inherit; line-height: 1.3;
+  background: var(--surface); border: 1px solid var(--control); border-radius: 3px; padding: 0 0.25rem; cursor: pointer; font: inherit; line-height: 1.3;
 }
 .mark:not(.on) button { opacity: 0.35; filter: grayscale(1); }
 .mark:not(.on) button:hover { opacity: 0.8; filter: none; }
-.mark.low.on button { color: #ff6b6b; border-color: #c0303a; background: rgba(170, 20, 30, 0.3); }
-.mark.fair.on button { color: #f0a65a; border-color: #a8692c; }
-.mark.good.on button { color: #8fd6a8; border-color: #3f7d58; }
+.mark.low.on button { color: var(--danger-text); border-color: #c0303a; background: rgba(170, 20, 30, 0.3); }
+.mark.fair.on button { color: var(--warn); border-color: #a8692c; }
+.mark.good.on button { color: var(--good); border-color: #3f7d58; }
 .mark input {
-  width: 1.9em; text-align: center; padding: 0 0.1rem; background: #14110e; color: #e8e2d0;
-  border: 1px solid #3a342a; border-radius: 3px; font: inherit; font-size: 0.9em;
+  width: 1.9em; text-align: center; padding: 0 0.1rem; background: var(--bg); color: var(--text);
+  border: 1px solid var(--control); border-radius: 3px; font: inherit; font-size: 0.9em;
 }
 .mark:not(.on) input { opacity: 0.5; }
 .mark.low.on input { border-color: #7a2a30; }

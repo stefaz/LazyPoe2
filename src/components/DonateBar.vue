@@ -39,24 +39,24 @@ const open = ref(false);
 </template>
 
 <style scoped>
-.donate-bar { flex: none; padding: 0.5rem 1.5rem 0.7rem; border-top: 1px solid #2a251e; background: #14110e; }
+.donate-bar { flex: none; padding: 0.5rem 1.5rem 0.7rem; border-top: 1px solid var(--line); background: var(--bg); }
 .support {
   display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.55rem 0.8rem;
-  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 6px; cursor: pointer; text-align: left;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; text-align: left;
 }
-.support:hover { border-color: #6b604c; background: #241f19; }
+.support:hover { border-color: var(--control); background: #241f19; }
 .heart-icon { width: 1.25rem; height: 1.25rem; fill: #ff6e8c; flex: none; }
-.panel { margin-bottom: 0.5rem; padding: 0.7rem 0.9rem; border: 1px solid #3a342a; border-radius: 6px; background: #1a1612; color: #c9c2ad; }
-.panel h3 { margin: 0 0 0.4rem; color: #e8e2d0; font-size: 1.05rem; }
+.panel { margin-bottom: 0.5rem; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 6px; background: #1a1612; color: var(--text-2); }
+.panel h3 { margin: 0 0 0.4rem; color: var(--text); font-size: 1.05rem; }
 .panel p, .panel ol { margin: 0 0 0.4rem; font-size: 0.92em; }
 .panel ol { padding-left: 1.3rem; }
 .heart { color: #ff6e8c; }
 .heart.white { color: #fff; }
 .buttons { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
 .buttons button {
-  flex: 1; padding: 0.4rem 0.6rem; background: #2a251e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; cursor: pointer;
+  flex: 1; padding: 0.4rem 0.6rem; background: var(--surface-raised); color: var(--text); border: 1px solid var(--control); border-radius: 4px; cursor: pointer;
 }
-.buttons button:hover { border-color: #6b604c; }
+.buttons button:hover { border-color: var(--control); }
 .buttons button.primary { background: #ff6e8c; border-color: #ff6e8c; color: #fff; font-weight: 600; }
 .buttons button.primary:hover { background: #ff8aa2; }
 </style>

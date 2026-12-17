@@ -285,43 +285,43 @@ watch(
 </template>
 
 <style scoped>
-.tip { color: #8a8170; font-size: 0.85em; margin: 0 0 0.8rem; }
+.tip { color: var(--text-4); font-size: 0.85em; margin: 0 0 0.8rem; }
 .search { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; }
 .search input {
   flex: 1; max-width: 28rem; padding: 0.35rem 0.6rem; font-size: inherit;
-  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 4px;
 }
-.search input:focus { outline: none; border-color: #d8b36a; }
-.search .count { color: #8a8170; font-size: 0.85em; min-width: 3.5em; }
+.search input:focus { outline: none; border-color: var(--gold); }
+.search .count { color: var(--text-4); font-size: 0.85em; min-width: 3.5em; }
 .search .nav {
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px;
+  background: var(--surface); color: var(--text-2); border: 1px solid var(--line); border-radius: 4px;
   padding: 0.15rem 0.5rem; cursor: pointer; font-size: 0.8em;
 }
-.search .nav:hover { border-color: #d8b36a; color: #d8b36a; }
+.search .nav:hover { border-color: var(--gold); color: var(--gold); }
 .found-sections { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: -0.2rem 0 0.6rem; }
 .found-sections button {
-  background: #1e1a15; color: #d8b36a; border: 1px solid #3a342a; border-radius: 12px;
+  background: var(--surface); color: var(--gold); border: 1px solid var(--control); border-radius: 12px;
   padding: 0.1rem 0.6rem; cursor: pointer; font-size: 0.85em;
 }
-.found-sections button:hover { border-color: #d8b36a; }
+.found-sections button:hover { border-color: var(--gold); }
 :deep(.search-current) { outline-width: 2px !important; background: rgba(216, 179, 106, 0.18) !important; }
-.option-body :deep(.search-hit) { outline: 1px solid #d8b36a; outline-offset: 2px; border-radius: 3px; background: rgba(216, 179, 106, 0.08); }
-.option { border: 1px solid #2a251e; border-radius: 6px; margin-bottom: 0.6rem; background: #17140f; }
-.option.over { border-color: #d8b36a; }
+.option-body :deep(.search-hit) { outline: 1px solid var(--gold); outline-offset: 2px; border-radius: 3px; background: rgba(216, 179, 106, 0.08); }
+.option { border: 1px solid var(--line); border-radius: 6px; margin-bottom: 0.6rem; background: var(--surface-sunken); }
+.option.over { border-color: var(--gold); }
 .option.dragging { opacity: 0.5; }
 .option-head {
   display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.7rem;
   cursor: pointer; user-select: none;
 }
-.option-head:hover { background: #1e1a15; }
-.option-head h2 { flex: 1; font-size: 1.1rem; color: #d8b36a; margin: 0; }
-.chevron { color: #8a7c60; width: 0.8rem; }
-.badge { margin-left: 0.5rem; font-size: 0.7rem; color: #2fd6a6; border: 1px solid #2fd6a6; border-radius: 3px; padding: 0 0.3rem; vertical-align: middle; }
+.option-head:hover { background: var(--surface); }
+.option-head h2 { flex: 1; font-size: 1.1rem; color: var(--gold); margin: 0; }
+.chevron { color: var(--text-4); width: 0.8rem; }
+.badge { margin-left: 0.5rem; font-size: 0.8rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 0.3rem; vertical-align: middle; }
 .arrows { display: flex; gap: 0.2rem; opacity: 0.35; }
 .option-head:hover .arrows { opacity: 1; }
 .arrows button {
-  width: 1.5rem; height: 1.4rem; padding: 0; font-size: 0.7rem; line-height: 1;
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer;
+  width: 1.5rem; height: 1.4rem; padding: 0; font-size: 0.8rem; line-height: 1;
+  background: var(--surface); color: var(--text-2); border: 1px solid var(--control); border-radius: 3px; cursor: pointer;
 }
 .arrows button:disabled { opacity: 0.3; cursor: default; }
 .option-body { padding: 0 0.9rem 0.6rem; }
@@ -330,13 +330,13 @@ watch(
 .option-body :deep(> section > h2:first-child) { display: none; }
 .menu {
   position: fixed; z-index: 20; list-style: none; margin: 0; padding: 0.25rem 0; min-width: 12rem;
-  background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px; box-shadow: 0 4px 12px #0008;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px; box-shadow: 0 4px 12px #0008;
 }
 .menu button {
   display: block; width: 100%; text-align: left; padding: 0.3rem 0.8rem;
-  background: none; border: none; color: #e8e2d0; cursor: pointer; font: inherit;
+  background: none; border: none; color: var(--text); cursor: pointer; font: inherit;
 }
-.menu button:hover:not(:disabled) { background: #2a251e; }
+.menu button:hover:not(:disabled) { background: var(--surface-raised); }
 .menu button:disabled { color: #5a5244; cursor: default; }
-.menu .sep { border-top: 1px solid #2a251e; margin: 0.25rem 0; }
+.menu .sep { border-top: 1px solid var(--line); margin: 0.25rem 0; }
 </style>

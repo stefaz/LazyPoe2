@@ -88,24 +88,24 @@ async function close() {
 </template>
 
 <style scoped>
-.edition { color: #2fd6a6; }
+.edition { color: var(--accent); }
 .titlebar {
   display: flex; align-items: center; gap: 0.5rem; height: 2.4rem; flex: none;
-  padding-left: 0.7rem; background: #0f0d0a; border-bottom: 1px solid #2a251e; user-select: none;
+  padding-left: 0.7rem; background: #0f0d0a; border-bottom: 1px solid var(--line); user-select: none;
 }
 .icon { width: 1.3rem; height: 1.3rem; }
-.title { flex: 1; color: #d8b36a; font-weight: 600; letter-spacing: 0.02em; }
+.title { flex: 1; color: var(--gold); font-weight: 600; letter-spacing: 0.02em; }
 .buttons { display: flex; height: 100%; }
 button {
   width: 2.9rem; height: 100%; display: flex; align-items: center; justify-content: center;
-  background: none; border: none; color: #a59d8a; cursor: pointer;
+  background: none; border: none; color: var(--text-3); cursor: pointer;
 }
-button:hover { background: #2a251e; color: #e8e2d0; }
+button:hover { background: var(--surface-raised); color: var(--text); }
 button.close:hover { background: #b3302a; color: #fff; }
-button.gear.on, .help.on { color: #d8b36a; }
+button.gear.on, .help.on { color: var(--gold); }
 button.help svg { stroke-width: 1.6; stroke-linecap: round; }
 button.pin svg { stroke-width: 1.8; }
-button.pin.on { color: #2fd6a6; }
+button.pin.on { color: var(--accent); }
 button.pin.on svg { fill: currentColor; }
 svg.big { width: 1.05rem; height: 1.05rem; }
 svg { width: 0.75rem; height: 0.75rem; fill: none; stroke: currentColor; stroke-width: 1.2; }

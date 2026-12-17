@@ -85,29 +85,29 @@ onMounted(() => nextTick(() => emit("layout")));
 <style scoped>
 .map-check { display: flex; flex-direction: column; gap: 0.4rem; }
 header { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
-h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
-.profile { display: flex; gap: 0.35rem; align-items: center; color: #8a8170; font-size: 0.85em; }
-.profile select { background: #1d1913; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
+h2 { margin: 0; font-size: 1.15em; color: var(--gold-bright); }
+.profile { display: flex; gap: 0.35rem; align-items: center; color: var(--text-4); font-size: 0.85em; }
+.profile select { background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 3px; font: inherit; }
 .banner { margin: 0; padding: 0.25rem 0.5rem; border-radius: 4px; font-weight: 600; }
 .banner.brick { background: rgba(170, 20, 30, 0.45); border: 1px solid #d03a44; color: #ffd0d0; }
 .banner.danger { background: rgba(200, 120, 40, 0.2); border: 1px solid #a8692c; color: #f5bd80; }
-.banner.safe { background: rgba(60, 140, 90, 0.18); border: 1px solid #3f7d58; color: #8fd6a8; }
-.banner.wanted { background: rgba(60, 140, 90, 0.12); border: 1px solid #335f45; color: #8fd6a8; font-weight: 500; }
+.banner.safe { background: rgba(60, 140, 90, 0.18); border: 1px solid #3f7d58; color: var(--good); }
+.banner.wanted { background: rgba(60, 140, 90, 0.12); border: 1px solid #335f45; color: var(--good); font-weight: 500; }
 .summary { display: grid; grid-template-columns: auto 1fr; gap: 0.05rem 0.8rem; margin: 0; font-size: 0.9em; }
-.summary dt { color: #8a8170; }
-.summary dd { margin: 0; color: #e8e2d0; }
+.summary dt { color: var(--text-4); }
+.summary dd { margin: 0; color: var(--text); }
 .lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
 .lines button {
   display: flex; gap: 0.4rem; align-items: baseline; width: 100%; padding: 0.15rem 0.35rem; border-radius: 3px;
-  cursor: pointer; color: var(--current-mods, #8888ff); border: 1px solid transparent; background: none;
+  cursor: pointer; color: var(--current-mods, var(--mod-magic)); border: 1px solid transparent; background: none;
   font: inherit; text-align: left;
 }
-.lines button:hover { border-color: #3a342a; background: #1d1913; }
+.lines button:hover { border-color: var(--control); background: var(--surface); }
 .lines button.implicit { color: #b8b0a0; }
-.lines button.brick { color: #ff6b6b; background: rgba(170, 20, 30, 0.28); font-weight: 600; }
-.lines button.danger { color: #f0a65a; background: rgba(200, 120, 40, 0.14); }
-.lines button.wanted { color: #8fd6a8; background: rgba(60, 140, 90, 0.12); }
+.lines button.brick { color: var(--danger-text); background: rgba(170, 20, 30, 0.28); font-weight: 600; }
+.lines button.danger { color: var(--warn); background: rgba(200, 120, 40, 0.14); }
+.lines button.wanted { color: var(--good); background: rgba(60, 140, 90, 0.12); }
 .icon { width: 1em; flex: none; text-align: center; }
-.none, .hint { margin: 0; color: #8a8170; font-size: 0.85em; }
+.none, .hint { margin: 0; color: var(--text-4); font-size: 0.85em; }
 .corrupted { margin: 0; color: #d2524a; }
 </style>

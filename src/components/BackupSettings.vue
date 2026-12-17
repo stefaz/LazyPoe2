@@ -106,16 +106,16 @@ const apply = (yes: boolean) =>
 
 <style scoped>
 .backup { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: #c9c2ad; margin: 0.4rem 0; }
+h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
+.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: var(--text-2); margin: 0.4rem 0; }
 .check input { margin-top: 0.25rem; }
-.name { display: block; color: #e8e2d0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
-.warning { display: block; color: #e0a84a; font-size: 0.85em; margin: 0.2rem 0; }
+.name { display: block; color: var(--text); }
+.help { display: block; color: var(--text-4); font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
+.warning { display: block; color: var(--warn); font-size: 0.85em; margin: 0.2rem 0; }
 .row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
-.ok { color: #8fd6a8; font-size: 0.9em; }
-.error { color: #ff7a6b; font-size: 0.9em; }
-.pending { margin-top: 0.5rem; padding: 0.4rem 0.6rem; background: #1d1913; border: 1px solid #3a342a; border-radius: 4px; }
-.pending p { margin: 0.2rem 0; color: #c9c2ad; }
+.ok { color: var(--good); font-size: 0.9em; }
+.error { color: var(--danger-text); font-size: 0.9em; }
+.pending { margin-top: 0.5rem; padding: 0.4rem 0.6rem; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.pending p { margin: 0.2rem 0; color: var(--text-2); }
 button.primary { border-color: #a8692c; color: #f0c68a; }
 </style>

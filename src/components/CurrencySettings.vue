@@ -78,19 +78,19 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .currencies { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.2rem; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0 0 0.5rem; }
-.mode { display: flex; flex-direction: column; gap: 0.2rem; margin: 0 0 0.9rem; color: #e8e2d0; }
+h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.2rem; }
+.help { color: var(--text-4); font-size: 0.85em; margin: 0 0 0.5rem; }
+.mode { display: flex; flex-direction: column; gap: 0.2rem; margin: 0 0 0.9rem; color: var(--text); }
 .mode label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
 h2.next { margin-top: 0.4rem; }
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.3rem; }
 .currency {
   display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.5rem; cursor: pointer; text-align: left;
-  background: #1e1a15; color: #8a8170; border: 1px solid #3a342a; border-radius: 4px; opacity: 0.6;
+  background: var(--surface); color: var(--text-4); border: 1px solid var(--line); border-radius: 4px; opacity: 0.6;
 }
 .currency img { width: 1.8rem; height: 1.8rem; object-fit: contain; }
-.currency.active { color: #e8e2d0; border-color: #2fd6a6; background: #10302a; opacity: 1; }
+.currency.active { color: var(--text); border-color: var(--accent); background: var(--accent-bg); opacity: 1; }
 .currency:hover { border-color: #8a7c60; }
-.reset { margin-top: 0.5rem; background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; }
+.reset { margin-top: 0.5rem; background: var(--surface-high); color: var(--text); border: 1px solid var(--control); padding: 0.25rem 0.8rem; cursor: pointer; }
 .reset:hover { border-color: #8a7c60; }
 </style>

@@ -114,36 +114,36 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .map-check { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
+h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
 h3 { font-size: 0.95rem; color: #c9b27a; margin: 0.6rem 0 0.2rem; }
-.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: #c9c2ad; }
+.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: var(--text-2); }
 .check input { margin-top: 0.25rem; }
 .check.small { align-items: center; }
 .check.small input { margin-top: 0; }
-.name { display: block; color: #e8e2d0; }
+.name { display: block; color: var(--text); }
 .help.inline { display: inline; margin: 0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
+.help { display: block; color: var(--text-4); font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
 .row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
-.label { color: #e8e2d0; }
+.label { color: var(--text); }
 select, input.rename, input.search {
-  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit;
+  background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit;
 }
 input.rename { width: 9rem; }
 input.search { width: 16rem; }
 button.armed { color: #ff9a8a; border-color: #b0453a; }
-.count { color: #a59e8a; font-size: 0.9em; }
+.count { color: var(--text-3); font-size: 0.9em; }
 .mod { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.3rem; border-radius: 3px; color: #b8b0e8; }
-.mod.brick { color: #ff6b6b; background: rgba(170, 20, 30, 0.3); font-weight: 600; }
-.mod.danger { color: #f0a65a; background: rgba(200, 120, 40, 0.12); }
-.mod.wanted { color: #8fd6a8; background: rgba(60, 140, 90, 0.1); }
+.mod.brick { color: var(--danger-text); background: rgba(170, 20, 30, 0.3); font-weight: 600; }
+.mod.danger { color: var(--warn); background: rgba(200, 120, 40, 0.12); }
+.mod.wanted { color: var(--good); background: rgba(60, 140, 90, 0.1); }
 .marks { display: flex; gap: 0.2rem; flex: none; }
 .marks button {
-  width: 1.7rem; padding: 0; background: #1e1a15; color: #5f584a; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit;
+  width: 1.7rem; padding: 0; background: var(--surface); color: #5f584a; border: 1px solid var(--control); border-radius: 3px; cursor: pointer; font: inherit;
 }
 /* Emojis keep their colour: the ones not chosen are dimmed. */
 .marks button:not(.on) { opacity: 0.35; filter: grayscale(1); }
 .marks button:not(.on):hover { opacity: 0.8; filter: none; }
-.marks button.brick.on { color: #ff6b6b; border-color: #c0303a; background: rgba(170, 20, 30, 0.3); }
-.marks button.danger.on { color: #f0a65a; border-color: #a8692c; }
-.marks button.wanted.on { color: #8fd6a8; border-color: #3f7d58; }
+.marks button.brick.on { color: var(--danger-text); border-color: #c0303a; background: rgba(170, 20, 30, 0.3); }
+.marks button.danger.on { color: var(--warn); border-color: #a8692c; }
+.marks button.wanted.on { color: var(--good); border-color: #3f7d58; }
 </style>

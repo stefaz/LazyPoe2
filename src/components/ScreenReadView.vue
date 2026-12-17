@@ -79,32 +79,32 @@ onMounted(() => nextTick(() => emit("layout")));
 <style scoped>
 .experimental { color: #9a9283; font-size: 0.85em; margin: -0.2rem 0 0.4rem; }
 .screen-read { display: flex; flex-direction: column; gap: 0.35rem; }
-h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
-.meta { margin: 0; color: #8a8170; font-size: 0.85em; }
-.meta strong { color: #c9c2ad; font-weight: 600; }
-.warn { margin: 0; color: #d8b36a; font-size: 0.9em; }
-.error { margin: 0; color: #ff8a7a; font-size: 0.9em; }
-.none { margin: 0; color: #a59e8a; font-size: 0.9em; }
+h2 { margin: 0; font-size: 1.15em; color: var(--gold-bright); }
+.meta { margin: 0; color: var(--text-4); font-size: 0.85em; }
+.meta strong { color: var(--text-2); font-weight: 600; }
+.warn { margin: 0; color: var(--gold); font-size: 0.9em; }
+.error { margin: 0; color: var(--danger-text); font-size: 0.9em; }
+.none { margin: 0; color: var(--text-3); font-size: 0.9em; }
 .found { list-style: none; margin: 0.2rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .found li { display: flex; gap: 0.5rem; align-items: baseline; }
-.tier { min-width: 2.8rem; color: #e8e2d0; font-weight: 600; }
-.tier .of { color: #8a8170; font-weight: 400; }
-.tier.unknown { color: #d8b36a; }
+.tier { min-width: 2.8rem; color: var(--text); font-weight: 600; }
+.tier .of { color: var(--text-4); font-weight: 400; }
+.tier.unknown { color: var(--gold); }
 .body { display: flex; flex-direction: column; }
-.text { color: var(--current-mods, #8888ff); }
+.text { color: var(--current-mods, var(--mod-magic)); }
 .text.abyssal { color: #c58ad8; }
 .mark { color: #c58ad8; }
-.detail { color: #8a8170; font-size: 0.82em; }
+.detail { color: var(--text-4); font-size: 0.82em; }
 .actions { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
 .actions button {
-  background: #1e1a15;
-  color: #c9c2ad;
-  border: 1px solid #3a342a;
+  background: var(--surface);
+  color: var(--text-2);
+  border: 1px solid var(--control);
   border-radius: 3px;
   padding: 0.15rem 0.6rem;
   font: inherit;
   cursor: pointer;
 }
-.actions button.quiet { color: #8a8170; }
-.raw { margin: 0; max-height: 14rem; overflow: auto; color: #8a8170; font-size: 0.75em; white-space: pre-wrap; }
+.actions button.quiet { color: var(--text-4); }
+.raw { margin: 0; max-height: 14rem; overflow: auto; color: var(--text-4); font-size: 0.8em; white-space: pre-wrap; }
 </style>

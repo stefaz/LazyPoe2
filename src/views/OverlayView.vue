@@ -747,7 +747,7 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   overflow-y: auto;
   padding: 0.6rem 0.8rem;
   background: rgba(20, 17, 14, 0.94);
-  border: 1px solid #6b604c;
+  border: 1px solid var(--control);
   border-radius: 4px;
 }
 .panel.detached { max-height: none; }
@@ -756,15 +756,15 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .error { color: #e07a5f; margin: 0; padding-right: 8.4rem; }
 .tabs { display: flex; gap: 0.3rem; margin: 0 8.4rem 0.5rem 0; }
 .tabs button {
-  background: #1e1a15; color: #a59e8a; border: 1px solid #3a342a; border-radius: 4px;
+  background: var(--surface); color: var(--text-3); border: 1px solid var(--control); border-radius: 4px;
   padding: 0.15rem 0.6rem; font: inherit; font-size: 0.85em; cursor: pointer;
 }
-.tabs button.active { color: #e8c477; border-color: #8a7140; background: #2a2318; }
-.tabs button:hover { color: #e8e2d0; }
+.tabs button.active { color: var(--gold-bright); border-color: #8a7140; background: #2a2318; }
+.tabs button:hover { color: var(--text); }
 .panel { position: relative; min-height: 2.8rem; }
 .recording {
   position: absolute; top: 4px; left: 4px; z-index: 5; width: 8px; height: 8px; border-radius: 50%;
-  background: #ff4b3e; pointer-events: none; animation: blink 1.2s infinite;
+  background: var(--danger); pointer-events: none; animation: blink 1.2s infinite;
 }
 @keyframes blink { 50% { opacity: 0.25; } }
 .panel :deep(h2) { padding-right: 10.2rem; }
@@ -777,13 +777,13 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .donate {
   position: sticky; bottom: -0.6rem; z-index: 2;
   margin: 0.4rem -0.8rem -0.6rem; padding: 0.25rem 0.8rem 0.35rem;
-  background: var(--panel-bg); border-top: 1px solid #2a251e; text-align: left;
+  background: var(--panel-bg); border-top: 1px solid var(--line); text-align: left;
 }
 .donate button {
   font: inherit; font-size: 0.8em; padding: 0.1rem 0.5rem; cursor: pointer;
-  color: #a59d8a; background: none; border: 1px solid transparent; border-radius: 4px;
+  color: var(--text-3); background: none; border: 1px solid transparent; border-radius: 4px;
 }
-.donate button:hover { color: #e8e2d0; border-color: #3a342a; }
+.donate button:hover { color: var(--text); border-color: var(--control); }
 .donate .heart { color: #ff6e8c; }
 /* The currency icons stay where they are while the content scrolls (same spot as unscrolled:
    2.2em below the top, under the buttons). Too tall for the window: they scroll on their own. */
@@ -816,11 +816,11 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .icon {
   display: flex; align-items: center; justify-content: center;
   width: 28px; height: 28px; padding: 0;
-  background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
-  color: #7d725d; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px;
+  color: var(--text-4); cursor: pointer;
 }
-.icon:hover { border-color: #8a7c60; color: #c9c2ad; }
-.currency-toggle.active, .pin.active { color: #2fd6a6; border-color: #2fd6a6; background: #10302a; }
+.icon:hover { border-color: #8a7c60; color: var(--text-2); }
+.currency-toggle.active, .pin.active { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
 .close:hover { color: #e07a5f; border-color: #e07a5f; }
 .resize { position: fixed; z-index: 10; }
 .North, .South { left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
@@ -833,6 +833,6 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .SouthEast { bottom: 0; right: 0; cursor: nwse-resize; }
 .grip {
   position: fixed; right: 3px; bottom: 3px; width: 10px; height: 10px; pointer-events: none;
-  border-right: 2px solid #2fd6a6; border-bottom: 2px solid #2fd6a6; opacity: 0.7;
+  border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); opacity: 0.7;
 }
 </style>

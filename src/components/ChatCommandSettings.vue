@@ -44,10 +44,10 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
+h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
 .danger { border: 1px solid #a8433a; background: #2a1512; border-radius: 4px; padding: 0.4rem 0.7rem; color: #e8c8c0; font-size: 0.9em; }
 .danger p { margin: 0.25rem 0; }
-.rule { color: #ff8a7a; font-weight: 600; }
-.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #e8e2d0; margin: 0.6rem 0 0.3rem; }
+.rule { color: var(--danger-text); font-weight: 600; }
+.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text); margin: 0.6rem 0 0.3rem; }
 .off { opacity: 0.45; }
 </style>

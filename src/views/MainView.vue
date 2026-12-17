@@ -206,27 +206,27 @@ onUnmounted(() => {
 
 <style scoped>
 /* The title bar stays put; only the content scrolls. */
-.window { display: flex; flex-direction: column; height: 100vh; border: 1px solid #2a251e; box-sizing: border-box; }
+.window { display: flex; flex-direction: column; height: 100vh; border: 1px solid var(--line); box-sizing: border-box; }
 .container { flex: 1; overflow-y: auto; padding: 1rem 1.5rem; }
-.hint { color: #a59d8a; margin: 0 0 0.4rem; }
+.hint { color: var(--text-3); margin: 0 0 0.4rem; }
 .recording-banner {
   display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; padding: 0.35rem 0.7rem;
-  border: 1px solid #e0574a; background: #2a1210; color: #ff8a7e; border-radius: 4px;
+  border: 1px solid var(--danger); background: #2a1210; color: var(--danger-text); border-radius: 4px;
 }
-.recording-banner button { margin-left: auto; background: #3a1512; color: #ff8a7e; border: 1px solid #e0574a; padding: 0.1rem 0.6rem; cursor: pointer; }
-.recording-banner .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: #ff4b3e; animation: blink 1.2s infinite; }
+.recording-banner button { margin-left: auto; background: #3a1512; color: var(--danger-text); border: 1px solid var(--danger); padding: 0.1rem 0.6rem; cursor: pointer; }
+.recording-banner .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--danger); animation: blink 1.2s infinite; }
 @keyframes blink { 50% { opacity: 0.25; } }
 .update-banner {
   display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0.4rem 0.7rem;
-  border: 1px solid #2fd6a6; border-radius: 4px; background: #10302a; color: #e8e2d0;
+  border: 1px solid var(--accent); border-radius: 4px; background: var(--accent-bg); color: var(--text);
 }
-.update-banner button { background: #2fd6a6; color: #0f0d0a; border: none; padding: 0.2rem 0.7rem; cursor: pointer; }
+.update-banner button { background: var(--accent); color: #0f0d0a; border: none; padding: 0.2rem 0.7rem; cursor: pointer; }
 .error { color: #e07a5f; }
-.guide-folded { color: #a59d8a; margin-bottom: 0.6rem; }
+.guide-folded { color: var(--text-3); margin-bottom: 0.6rem; }
 .guide-folded summary { cursor: pointer; margin-bottom: 0.4rem; }
 .data { margin-top: 1rem; font-size: 0.85em; opacity: 0.8; }
-.options-title { font-size: 1.25rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.debug { margin-top: 1.5rem; color: #a59d8a; }
-.debug textarea { width: 100%; margin: 0.5rem 0; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; }
-.debug button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.3rem 0.8rem; cursor: pointer; }
+.options-title { font-size: 1.25rem; color: var(--gold); margin: 0 0 0.4rem; }
+.debug { margin-top: 1.5rem; color: var(--text-3); }
+.debug textarea { width: 100%; margin: 0.5rem 0; background: var(--surface); color: var(--text); border: 1px solid var(--control); }
+.debug button { background: var(--surface-high); color: var(--text); border: 1px solid var(--control); padding: 0.3rem 0.8rem; cursor: pointer; }
 </style>

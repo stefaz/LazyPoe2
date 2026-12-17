@@ -208,7 +208,7 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
   border-radius: 4px;
   background: rgba(20, 17, 14, 0.92);
   border: 1px solid #6b5a2e;
-  color: #e8c477;
+  color: var(--gold-bright);
   font-weight: 600;
   font-size: 0.95rem;
   white-space: nowrap;

@@ -80,39 +80,39 @@ onUnmounted(() => unlisten?.());
 }
 .dialog {
   width: min(34em, calc(100vw - 2em));
-  background: #1b1713;
-  border: 1px solid #e05a4f;
+  background: var(--surface);
+  border: 1px solid var(--danger);
   border-radius: 6px;
   padding: 1em 1.2em;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
 }
-h2 { margin: 0 0 0.5em; font-size: 1.15em; color: #e05a4f; }
+h2 { margin: 0 0 0.5em; font-size: 1.15em; color: var(--danger); }
 .glyph { margin-right: 0.2em; }
-p { margin: 0.4em 0; color: #c9c2ad; }
+p { margin: 0.4em 0; color: var(--text-2); }
 pre {
   margin: 0.6em 0;
   padding: 0.5em 0.6em;
   background: #120f0c;
-  border: 1px solid #3a342a;
+  border: 1px solid var(--line);
   border-radius: 4px;
-  color: #e8e2d0;
+  color: var(--text);
   font-size: 0.85em;
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 10em;
   overflow: auto;
 }
-.note { color: #7bc67b; font-size: 0.9em; }
+.note { color: var(--good); font-size: 0.9em; }
 .buttons { display: flex; gap: 0.5em; justify-content: flex-end; margin-top: 0.8em; }
 button {
   background: #2a241d;
-  color: #e8e2d0;
-  border: 1px solid #4a4234;
+  color: var(--text);
+  border: 1px solid var(--control);
   border-radius: 4px;
   padding: 0.35em 0.9em;
   font: inherit;
   cursor: pointer;
 }
-button:hover { border-color: #6b604c; }
-button.accent { background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
+button:hover { border-color: var(--control); }
+button.accent { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
 </style>

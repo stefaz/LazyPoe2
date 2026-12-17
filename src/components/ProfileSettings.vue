@@ -86,12 +86,12 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .profiles { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
+h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
+.help { color: var(--text-4); font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
 .row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
-.label { color: #e8e2d0; }
+.label { color: var(--text); }
 select, input.rename {
-  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit;
+  background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit;
 }
 input.rename { width: 9rem; }
 button.armed { color: #ff9a8a; border-color: #b0453a; }

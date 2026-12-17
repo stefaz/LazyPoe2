@@ -98,18 +98,18 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .experimental { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
+h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
 .badge {
-  font-size: 0.65em; vertical-align: middle; padding: 0.05em 0.45em; border-radius: 3px;
-  color: #14110e; background: #e0a84a; text-transform: uppercase; letter-spacing: 0.05em;
+  font-size: 0.75em; vertical-align: middle; padding: 0.05em 0.45em; border-radius: 3px;
+  color: var(--bg); background: var(--warn); text-transform: uppercase; letter-spacing: 0.05em;
 }
 .check + .check { margin-top: 0.6rem; }
 .check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; }
 .check input { margin-top: 0.25rem; }
 .check.sub { margin-left: 1.6rem; }
-.interval { margin: 0.4rem 0 0 3.2rem; color: #e8e2d0; }
-.interval input { width: 4.5em; margin: 0 0.3em; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.1rem 0.3rem; }
+.interval { margin: 0.4rem 0 0 3.2rem; color: var(--text); }
+.interval input { width: 4.5em; margin: 0 0.3em; background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 4px; padding: 0.1rem 0.3rem; }
 .check.off { opacity: 0.5; cursor: default; }
-.name { display: block; color: #e8e2d0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; max-width: 42rem; }
+.name { display: block; color: var(--text); }
+.help { display: block; color: var(--text-4); font-size: 0.85em; max-width: 42rem; }
 </style>

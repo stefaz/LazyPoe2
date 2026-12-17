@@ -215,34 +215,34 @@ watch([one, stack, sparkline], layout);
 
 <style scoped>
 .market { padding: 0.2rem 0 0.4rem; }
-h2 { margin: 0; color: #e8e2d0; font-size: 1.1em; }
-.meta { margin: 0.15rem 0 0.5rem; color: #a59d8a; }
+h2 { margin: 0; color: var(--text); font-size: 1.1em; }
+.meta { margin: 0.15rem 0 0.5rem; color: var(--text-3); }
 .price { margin: 0.2rem 0; display: flex; align-items: center; gap: 0.4rem; }
-.price .label { color: #a59d8a; min-width: 7.5rem; }
-.price b { color: #2fd6a6; font-size: 1.1em; }
-.price b.down { color: #e05a4f; }
-.price .volume { color: #e8e2d0; }
+.price .label { color: var(--text-3); min-width: 7.5rem; }
+.price b { color: var(--accent); font-size: 1.1em; }
+.price b.down { color: var(--danger); }
+.price .volume { color: var(--text); }
 .source { margin: 0.4rem 0; color: #7d7564; font-size: 0.85em; }
 .source a { color: inherit; text-decoration: underline dotted; cursor: pointer; }
-.source a:hover { color: #d8b36a; }
+.source a:hover { color: var(--gold); }
 .actions { margin-top: 0.5rem; display: flex; gap: 0.4rem; }
 .actions button {
-  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 4px;
   padding: 0.3rem 0.7rem; font: inherit; cursor: pointer;
 }
-.actions button:hover { border-color: #2fd6a6; }
-.prices { margin-top: 0.4rem; border-top: 1px solid #3a342a; padding-top: 0.3rem; }
-.prices .total { margin: 0 0 0.2rem; color: #c9c2ad; font-size: 0.85em; }
-.prices .error { margin: 0; color: #ff8a7a; font-size: 0.85em; }
+.actions button:hover { border-color: var(--accent); }
+.prices { margin-top: 0.4rem; border-top: 1px solid var(--line); padding-top: 0.3rem; }
+.prices .total { margin: 0 0 0.2rem; color: var(--text-2); font-size: 0.85em; }
+.prices .error { margin: 0; color: var(--danger-text); font-size: 0.85em; }
 .prices table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
-.prices td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: #c9c2ad; }
-.prices .amount { text-align: right; color: #e8e2d0; font-weight: 600; width: 3.5rem; }
+.prices td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: var(--text-2); }
+.prices .amount { text-align: right; color: var(--text); font-weight: 600; width: 3.5rem; }
 .prices .currency { white-space: nowrap; }
 .prices .currency img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 0.25rem; }
-.prices .stock, .prices .age { color: #8a8170; white-space: nowrap; }
-.prices .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
+.prices .stock, .prices .age { color: var(--text-4); white-space: nowrap; }
+.prices .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); }
 .prices .go { width: 2rem; text-align: right; white-space: nowrap; }
-.prices .go button { background: #1e1a15; color: #e8c477; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; padding: 0.1rem 0.3rem; line-height: 1; }
+.prices .go button { background: var(--surface); color: var(--gold-bright); border: 1px solid var(--control); border-radius: 3px; cursor: pointer; padding: 0.1rem 0.3rem; line-height: 1; }
 .prices .go .hideout.off { opacity: 0.45; }
-.prices .travelled { color: #2fd6a6; font-size: 0.85em; }
+.prices .travelled { color: var(--accent); font-size: 0.85em; }
 </style>

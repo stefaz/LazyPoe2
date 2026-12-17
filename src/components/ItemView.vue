@@ -985,17 +985,17 @@ onUnmounted(() => headObserver.disconnect());
 .bar-column { display: flex; flex-direction: column; gap: 0.25em; width: 2.6em; }
 .currency {
   width: 2.6em; height: 2.6em; padding: 0.15em; cursor: pointer;
-  background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px;
 }
 .currency img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .currency:hover { border-color: #8a7c60; }
 .currency.unusable img { filter: grayscale(1); opacity: 0.4; }
-.currency.active { border-color: #2fd6a6; background: #10302a; }
-.currency-info { margin: 0.3em 0 0.2em; padding: 0.35em 0.5em; border: 1px solid #3a342a; border-radius: 4px; background: rgba(255, 255, 255, 0.02); }
+.currency.active { border-color: var(--accent); background: var(--accent-bg); }
+.currency-info { margin: 0.3em 0 0.2em; padding: 0.35em 0.5em; border: 1px solid var(--line); border-radius: 4px; background: rgba(255, 255, 255, 0.02); }
 .currency-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
 .currency-head img { width: 2em; height: 2em; }
 .currency-info p { margin: 0.25em 0 0; }
-.effect { color: #a59d8a; font-size: 0.85em; }
+.effect { color: var(--text-3); font-size: 0.85em; }
 .currency-name strong { white-space: nowrap; margin-right: 0.5em; }
 .price { display: inline-block; color: #e0c36a; font-size: 0.9em; white-space: nowrap; }
 /* The name and effect keep a readable width; the grade buttons go under them when short of room. */
@@ -1003,8 +1003,8 @@ onUnmounted(() => headObserver.disconnect());
 .grades { display: flex; flex-wrap: wrap; gap: 0.3em; flex: 0 1 auto; }
 .by { display: flex; gap: 0.1em; flex: none; padding-top: 0.05em; }
 .by img { width: 1.15em; height: 1.15em; }
-.none-applies { margin: 0.4em 0 0; color: #a59d8a; }
-.picked-line { display: flex; align-items: center; gap: 0.25em; margin: 0.3em 0 0; color: #a59d8a; font-size: 0.85em; }
+.none-applies { margin: 0.4em 0 0; color: var(--text-3); }
+.picked-line { display: flex; align-items: center; gap: 0.25em; margin: 0.3em 0 0; color: var(--text-3); font-size: 0.85em; }
 .picked-line img { width: 1.5em; height: 1.5em; }
 /* One fixed slot per picked currency (icon + chance), so the columns line up. */
 .by-chances { display: flex; gap: 0.7em; flex: none; }
@@ -1013,97 +1013,97 @@ onUnmounted(() => headObserver.disconnect());
 .by-chance .chance { min-width: 0; flex: 1; }
 .grades button {
   font: inherit; font-size: 0.85em; padding: 0.15em 0.6em; cursor: pointer;
-  color: #c9c2ad; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
+  color: var(--text-2); background: var(--surface); border: 1px solid var(--control); border-radius: 4px;
 }
-.grades button.active { color: #2fd6a6; border-color: #2fd6a6; background: #10302a; }
-.lvl { color: #7d725d; margin-left: 0.3em; }
+.grades button.active { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+.lvl { color: var(--text-4); margin-left: 0.3em; }
 .unique-mods li { list-style: none; }
-.unique-mods li:not(.implicit) .mod-lines { color: #c9a26a; }
+.unique-mods li:not(.implicit) .mod-lines { color: var(--gold); }
 .unique-mods .mod-lines { display: flex; flex-direction: column; }
 .gear-score { margin: 0.2rem 0; font-size: 0.95em; }
-.gear-score.none { color: #7d725d; font-size: 0.8em; }
+.gear-score.none { color: var(--text-4); font-size: 0.8em; }
 /* A modifier's gear score points: a badge at the far right, apart from its stats. */
 .current li:has(.pts) { width: 100%; }
 .pts {
   margin-left: auto; padding-left: 1em; flex: none; align-self: flex-start;
-  color: #8fc8e8; font-size: 0.75em; font-weight: 600; white-space: nowrap;
+  color: var(--info); font-size: 0.8em; font-weight: 600; white-space: nowrap;
 }
 .pts::before { content: "◆ "; color: #2f6a8a; }
 .my-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; margin: 0.25rem 0; }
 .my-gear button {
   font: inherit; font-size: 0.8em; padding: 0.1em 0.5em; cursor: pointer;
-  color: #c9c2ad; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
+  color: var(--text-2); background: var(--surface); border: 1px solid var(--control); border-radius: 4px;
 }
-.my-gear button.on { color: #8fc8e8; border-color: #2f6a8a; }
-.my-gear .no-gear { flex-basis: 100%; color: #f0a65a; font-size: 0.85em; }
-.compare .manual { color: #7d725d; font-size: 0.75em; margin-top: 0.3em; }
-.my-gear .manual { flex-basis: 100%; color: #7d725d; font-size: 0.75em; }
+.my-gear button.on { color: var(--info); border-color: #2f6a8a; }
+.my-gear .no-gear { flex-basis: 100%; color: var(--warn); font-size: 0.85em; }
+.compare .manual { color: var(--text-4); font-size: 0.8em; margin-top: 0.3em; }
+.my-gear .manual { flex-basis: 100%; color: var(--text-4); font-size: 0.8em; }
 .compare { margin: 0.3rem 0; padding: 0.35em 0.5em; border: 1px solid #2a3a44; border-radius: 4px; font-size: 0.9em; }
 .compare p { margin: 0.1em 0; }
 .compare-head, .compare-row { display: grid; grid-template-columns: 1fr 4.5em 4.5em 4em; gap: 0.4em; align-items: baseline; }
-.compare-head { grid-template-columns: 1fr 1fr; color: #a59d8a; font-size: 0.85em; }
+.compare-head { grid-template-columns: 1fr 1fr; color: var(--text-3); font-size: 0.85em; }
 .compare-row span:not(.label), .compare-row b { text-align: right; }
-.compare .label { color: #c9c2ad; }
-.compare .diff { color: #a59d8a; }
-.compare .diff.up { color: #8fd6a8; }
-.compare .diff.down { color: #ff8a8a; }
-.grades button.active .lvl { color: #2fd6a6; }
+.compare .label { color: var(--text-2); }
+.compare .diff { color: var(--text-3); }
+.compare .diff.up { color: var(--good); }
+.compare .diff.down { color: var(--danger-text); }
+.grades button.active .lvl { color: var(--accent); }
 h2 { margin: 0; color: #f0d98a; font-size: 1.05em; line-height: 1.25; }
-h2.base { color: #e8e2d0; }
+h2.base { color: var(--text); }
 .hint { cursor: help; }
-h2.hint { width: fit-content; text-decoration: underline dotted #6b604c; text-underline-offset: 3px; }
-.of { color: #6b604c; }
-.meta { color: #a59d8a; margin: 0.15em 0 0.4em; }
+h2.hint { width: fit-content; text-decoration: underline dotted var(--text-4); text-underline-offset: 3px; }
+.of { color: var(--text-4); }
+.meta { color: var(--text-3); margin: 0.15em 0 0.4em; }
 .warn { color: #e07a5f; margin: 0.2em 0; }
-.dps { margin: 0 0 0.4em; color: #a59d8a; }
-.dps-total { color: #e8e2d0; font-weight: 600; }
+.dps { margin: 0 0 0.4em; color: var(--text-3); }
+.dps-total { color: var(--text); font-weight: 600; }
 .dps b { font-weight: 600; }
-.dps .phys { color: #e8e2d0; }
+.dps .phys { color: var(--text); }
 .dps .ele { color: #e3b457; }
 .dps .chaos { color: #c06ad0; }
-.dps .q20 { color: #7d725d; }
+.dps .q20 { color: var(--text-4); }
 .groups { display: grid; column-gap: 1em; }
-.group h3, .item > h3 { font-size: 0.95em; margin: 0.6em 0 0.25em; border-bottom: 1px solid #3a342a; padding-bottom: 0.15em; }
+.group h3, .item > h3 { font-size: 0.95em; margin: 0.6em 0 0.25em; border-bottom: 1px solid var(--line); padding-bottom: 0.15em; }
 ul { list-style: none; padding: 0; margin: 0; }
 /* fit-content: the hover area (tooltip) stops at the end of the text. */
 li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bottom: 0.15em; }
 .mod-lines { display: flex; flex-direction: column; }
-.current .mod-lines { color: var(--current-mods, #8888ff); }
+.current .mod-lines { color: var(--current-mods, var(--mod-magic)); }
 /* Item check: the profile's rule on the modifier (before removable/fractured, which win). */
-.current li.g-good .mod-lines { color: #8fd6a8; }
-.current li.g-fair .mod-lines { color: #f0a65a; }
-.current li.g-low .mod-lines { color: #ff7a6b; }
+.current li.g-good .mod-lines { color: var(--good); }
+.current li.g-fair .mod-lines { color: var(--warn); }
+.current li.g-low .mod-lines { color: var(--danger-text); }
 .grades { margin: 0.2rem 0; display: flex; gap: 0.8rem; font-weight: 600; font-size: 0.9em; }
-.g-good { color: #8fd6a8; }
-.g-fair { color: #f0a65a; }
-.g-low { color: #ff7a6b; }
+.g-good { color: var(--good); }
+.g-fair { color: var(--warn); }
+.g-low { color: var(--danger-text); }
 .current li.rule-click { cursor: pointer; border-radius: 3px; }
 .current li.rule-click:hover, .current li.rule-click.open { background: rgba(255, 255, 255, 0.05); }
 .current li.rule-edit {
   display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.1rem 0 0.4rem 3.6em;
-  padding: 0.25rem 0.4rem; background: #1d1913; border: 1px solid #3a342a; border-radius: 4px; font-size: 0.85em;
+  padding: 0.25rem 0.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; font-size: 0.85em;
 }
-.rule-edit input { width: 2.8em; background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.rule-edit select { background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.rule-edit .scope-fixed { color: #a59d8a; }
-.rule-edit button { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; font: inherit; padding: 0 0.5rem; cursor: pointer; }
-.possible .mod-lines { color: var(--possible-mods, #c9c2ad); }
+.rule-edit input { width: 2.8em; background: var(--bg); color: var(--text); border: 1px solid var(--control); border-radius: 3px; font: inherit; }
+.rule-edit select { background: var(--bg); color: var(--text); border: 1px solid var(--control); border-radius: 3px; font: inherit; }
+.rule-edit .scope-fixed { color: var(--text-3); }
+.rule-edit button { background: var(--surface); color: var(--text-2); border: 1px solid var(--control); border-radius: 3px; font: inherit; padding: 0 0.5rem; cursor: pointer; }
+.possible .mod-lines { color: var(--possible-mods, var(--text-2)); }
 .possible .mod-lines.abyssal { color: #b48ae0; }
-.tier { color: #a59d8a; font-size: 0.85em; min-width: 3.6em; padding-top: 0.1em; }
-.chance { color: #e0a84a; font-size: 0.85em; min-width: 3.4em; padding-top: 0.1em; text-align: right; flex: none; }
-.chance.unknown { color: #6b604c; }
+.tier { color: var(--text-3); font-size: 0.85em; min-width: 3.6em; padding-top: 0.1em; }
+.chance { color: var(--warn); font-size: 0.85em; min-width: 3.4em; padding-top: 0.1em; text-align: right; flex: none; }
+.chance.unknown { color: var(--text-4); }
 /* Modifiers the picked currencies may remove, and the red text saying how. */
-.remove-chance { color: var(--destructive, #e05a4f); }
+.remove-chance { color: var(--destructive, var(--danger)); }
 /* Chance of a Fracturing Orb to lock this modifier. */
 .fracture-chance { color: #c4ab72; } /* the game's fractured-mod colour, a little lighter */
-.removal { color: var(--destructive, #e05a4f); font-size: 0.9em; margin: 0.2rem 0 0; }
-.current li.removable .mod-lines { color: var(--destructive, #e05a4f); text-decoration: var(--removed-line, line-through); }
+.removal { color: var(--destructive, var(--danger)); font-size: 0.9em; margin: 0.2rem 0 0; }
+.current li.removable .mod-lines { color: var(--destructive, var(--danger)); text-decoration: var(--removed-line, line-through); }
 /* Fractured: the game's gold, and a badge saying so. */
 .current li.fractured .mod-lines { color: #c4ab72; }
 .fractured-badge {
   margin-left: 0.4rem;
   padding: 0 0.25rem;
-  font-size: 0.75em;
+  font-size: 0.8em;
   color: #e2c98c;
   border: 1px solid #7a6638;
   border-radius: 3px;
@@ -1111,26 +1111,26 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
   white-space: nowrap;
   vertical-align: middle;
 }
-.free { color: #7bc67b; font-size: 0.85em; margin-left: 0.3em; }
-.muted { color: #a59d8a; font-size: 0.85em; margin-left: 0.3em; }
-.info { color: #c9c2ad; font-size: 0.9em; }
+.free { color: var(--good); font-size: 0.85em; margin-left: 0.3em; }
+.muted { color: var(--text-3); font-size: 0.85em; margin-left: 0.3em; }
+.info { color: var(--text-2); font-size: 0.9em; }
 .possible-title.corrupt, .possible .mod-lines.corrupt { color: #d65a5a; }
-.possible-title { color: var(--can-roll, #7bc67b); font-size: 0.85em; margin: 0.3em 0 0.15em; }
-.possible-title.destructive { color: var(--destructive, #e05a4f); }
-.source { color: #7d725d; font-size: 0.8em; margin: 0.5em 0 0; }
+.possible-title { color: var(--can-roll, var(--good)); font-size: 0.85em; margin: 0.3em 0 0.15em; }
+.possible-title.destructive { color: var(--destructive, var(--danger)); }
+.source { color: var(--text-4); font-size: 0.8em; margin: 0.5em 0 0; }
 .omens { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25em; margin-top: 0.3em; }
-.omen { width: 1.8em; height: 1.8em; padding: 0.1em; cursor: pointer; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px; }
+.omen { width: 1.8em; height: 1.8em; padding: 0.1em; cursor: pointer; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px; }
 .omen img { width: 100%; height: 100%; object-fit: contain; display: block; filter: grayscale(0.7); opacity: 0.7; }
-.omen.active { border-color: #2fd6a6; background: #10302a; }
+.omen.active { border-color: var(--accent); background: var(--accent-bg); }
 .omen.active img { filter: none; opacity: 1; }
-.active-omens { color: #2fd6a6; }
+.active-omens { color: var(--accent); }
 .bone img { width: 1.4em; height: 1.4em; vertical-align: middle; }
 .essence-icon { width: 1.2em; height: 1.2em; flex: none; }
-.essence-name { color: #a59d8a; font-size: 0.85em; min-width: 8.5em; padding-top: 0.1em; }
-.my-gear .saved-here { color: #8fd6a8; align-self: center; }
+.essence-name { color: var(--text-3); font-size: 0.85em; min-width: 8.5em; padding-top: 0.1em; }
+.my-gear .saved-here { color: var(--good); align-self: center; }
 .my-gear .slot-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
-.my-gear .slot-pick .label { color: #a59d8a; font-size: 0.9em; }
-.my-gear .slot-pick .replaces { color: #8a8170; }
+.my-gear .slot-pick .label { color: var(--text-3); font-size: 0.9em; }
+.my-gear .slot-pick .replaces { color: var(--text-4); }
 .source button.link { background: none; border: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; }
-.source button.link:hover { color: #d8b36a; }
+.source button.link:hover { color: var(--gold); }
 </style>

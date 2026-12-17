@@ -544,31 +544,31 @@ function openListing(l: Listing) {
 
 <style scoped>
 .trade { display: flex; flex-direction: column; gap: 0.3rem; }
-.head h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
-.meta { margin: 0.1rem 0 0.2rem; color: #8a8170; font-size: 0.8em; }
+.head h2 { margin: 0; font-size: 1.15em; color: var(--gold-bright); }
+.meta { margin: 0.1rem 0 0.2rem; color: var(--text-4); font-size: 0.8em; }
 .presets { display: flex; gap: 0.3rem; }
 .presets button, .actions button {
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; font-size: 0.85em;
+  background: var(--surface); color: var(--text-2); border: 1px solid var(--control); border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; font-size: 0.85em;
 }
-.presets button.active { border-color: #2fd6a6; color: #2fd6a6; }
+.presets button.active { border-color: var(--accent); color: var(--accent); }
 .presets button.all { margin-left: auto; }
-.check .level { width: 3.4em; padding: 0.05rem 0.2rem; background: #1d1913; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.check { display: flex; align-items: center; gap: 0.4rem; color: #c9c2ad; font-size: 0.85em; cursor: pointer; }
-.group h3 { margin: 0.5rem 0 0.15rem; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: #8a7c60; }
+.check .level { width: 3.4em; padding: 0.05rem 0.2rem; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 3px; font: inherit; }
+.check { display: flex; align-items: center; gap: 0.4rem; color: var(--text-2); font-size: 0.85em; cursor: pointer; }
+.group h3 { margin: 0.5rem 0 0.15rem; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-4); }
 .row { padding: 0.15rem 0.3rem; border-radius: 3px; }
 .row.on { background: #1f2a24; }
 .row.covered { opacity: 0.55; }
 .line { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
-.text { flex: 1; color: var(--current-mods, #8888ff); font-size: 0.9em; line-height: 1.25; }
-.row .text strong { color: #e8e2d0; }
-.group:has(h3) .row:not(.on) .text { color: #a59e8a; }
-.note { margin-left: 0.3rem; font-size: 0.75em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
+.text { flex: 1; color: var(--current-mods, var(--mod-magic)); font-size: 0.9em; line-height: 1.25; }
+.row .text strong { color: var(--text); }
+.group:has(h3) .row:not(.on) .text { color: var(--text-3); }
+.note { margin-left: 0.3rem; font-size: 0.8em; color: var(--text-4); border: 1px solid var(--line); border-radius: 3px; padding: 0 0.2rem; }
 .note.q20 { color: #d9b45a; border-color: #6b5a2e; cursor: help; white-space: nowrap; }
-.now { margin-left: 0.3rem; font-size: 0.75em; color: #8a8170; white-space: nowrap; }
+.now { margin-left: 0.3rem; font-size: 0.8em; color: var(--text-4); white-space: nowrap; }
 .tier + .tier { margin-left: -0.25rem; }
-.tier { font-size: 0.75em; color: #d8b36a; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.25rem; }
+.tier { font-size: 0.8em; color: var(--gold); border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.25rem; }
 .min {
-  width: 3.9rem; background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.1rem 0.25rem; font: inherit; font-size: 0.85em; text-align: right;
+  width: 3.9rem; background: var(--surface-sunken); color: var(--text); border: 1px solid var(--line); border-radius: 3px; padding: 0.1rem 0.25rem; font: inherit; font-size: 0.85em; text-align: right;
 }
 /* A thin bar in the user's colour (Options → Overlay), filled up to the handle. */
 .slider {
@@ -585,7 +585,7 @@ function openListing(l: Listing) {
 .slider::-webkit-slider-runnable-track {
   height: 3px;
   border-radius: 2px;
-  background: linear-gradient(to right, var(--bar) var(--fill, 0%), #3a342a var(--fill, 0%));
+  background: linear-gradient(to right, var(--bar) var(--fill, 0%), var(--surface-high) var(--fill, 0%));
 }
 .slider::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -594,49 +594,49 @@ function openListing(l: Listing) {
   margin-top: -3px;
   border-radius: 50%;
   background: var(--bar);
-  border: 1px solid #1b1713;
+  border: 1px solid var(--surface);
 }
 .slider:hover::-webkit-slider-thumb { filter: brightness(1.25); }
-.counted { margin: 0 0 0 1.6rem; font-size: 0.72em; color: #8a8170; }
-.unknown { color: #8a8170; font-size: 0.75em; margin: 0.3rem 0 0; }
+.counted { margin: 0 0 0 1.6rem; font-size: 0.8em; color: var(--text-4); }
+.unknown { color: var(--text-4); font-size: 0.8em; margin: 0.3rem 0 0; }
 .actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
-.actions .primary { flex: 1; background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; }
+.actions .primary { flex: 1; background: #1f3a2f; color: var(--accent); border-color: var(--accent); font-weight: 600; }
 .min::placeholder { color: #5a5446; }
-.prices { margin-top: 0.4rem; border-top: 1px solid #3a342a; padding-top: 0.3rem; }
-.prices .total { margin: 0 0 0.2rem; color: #c9c2ad; font-size: 0.85em; }
-.prices .stale { color: #d8b36a; }
-.prices .error { margin: 0; color: #ff8a7a; font-size: 0.85em; }
+.prices { margin-top: 0.4rem; border-top: 1px solid var(--line); padding-top: 0.3rem; }
+.prices .total { margin: 0 0 0.2rem; color: var(--text-2); font-size: 0.85em; }
+.prices .stale { color: var(--gold); }
+.prices .error { margin: 0; color: var(--danger-text); font-size: 0.85em; }
 .prices table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
-.prices td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: #c9c2ad; }
-.prices .amount { text-align: right; color: #e8e2d0; font-weight: 600; width: 3.5rem; }
+.prices td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: var(--text-2); }
+.prices .amount { text-align: right; color: var(--text); font-weight: 600; width: 3.5rem; }
 .prices .currency { white-space: nowrap; }
 .prices .currency img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 0.25rem; }
-.prices .age { color: #8a8170; white-space: nowrap; }
-.prices .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
+.prices .age { color: var(--text-4); white-space: nowrap; }
+.prices .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); }
 .prices .instant { margin-right: 0.2rem; }
 .prices .go { width: 5rem; text-align: right; white-space: nowrap; }
 .prices .go button { vertical-align: middle; line-height: 1; }
-.prices .go .see { color: #a59e8a; padding: 0.1rem 0.3rem; }
-.prices .go .see.on { color: #e8c477; border-color: #6b5a2e; }
+.prices .go .see { color: var(--text-3); padding: 0.1rem 0.3rem; }
+.prices .go .see.on { color: var(--gold-bright); border-color: #6b5a2e; }
 .prices tr.open td { border-bottom-color: transparent; }
 .prices tr.item td { padding: 0 0.25rem 0.35rem; }
-.listed { background: #15120e; border: 1px solid #3a342a; border-radius: 3px; padding: 0.3rem 0.45rem; }
+.listed { background: #15120e; border: 1px solid var(--line); border-radius: 3px; padding: 0.3rem 0.45rem; }
 .listed p { margin: 0; line-height: 1.35; }
-.listed .title { color: #e8c477; font-weight: 600; }
-.listed .ilvl { margin-left: 0.4rem; color: #8a8170; font-weight: 400; font-size: 0.9em; }
-.listed .prop { color: #a59e8a; font-size: 0.95em; }
-.listed .mods { margin-top: 0.2rem; padding-top: 0.2rem; border-top: 1px solid #2a251e; color: var(--current-mods, #8888ff); }
+.listed .title { color: var(--gold-bright); font-weight: 600; }
+.listed .ilvl { margin-left: 0.4rem; color: var(--text-4); font-weight: 400; font-size: 0.9em; }
+.listed .prop { color: var(--text-3); font-size: 0.95em; }
+.listed .mods { margin-top: 0.2rem; padding-top: 0.2rem; border-top: 1px solid var(--line); color: var(--current-mods, var(--mod-magic)); }
 .listed .mods.implicit, .listed .mods.enchant, .listed .mods.rune { color: #b9b4ff; }
 .listed .mods.fractured { color: #c8a36a; }
 .listed .mods.desecrated { color: #c58ad8; }
-.listed .tier { margin-right: 0.35rem; font-size: 0.8em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
-.listed .corrupted { margin-top: 0.2rem; color: #e05a4f; }
+.listed .tier { margin-right: 0.35rem; font-size: 0.8em; color: var(--text-4); border: 1px solid var(--line); border-radius: 3px; padding: 0 0.2rem; }
+.listed .corrupted { margin-top: 0.2rem; color: var(--danger); }
 .prices .go button + button { margin-left: 0.2rem; }
-.prices .go .hideout { color: #e8c477; vertical-align: middle; line-height: 1; padding: 0.1rem 0.3rem; }
+.prices .go .hideout { color: var(--gold-bright); vertical-align: middle; line-height: 1; padding: 0.1rem 0.3rem; }
 .prices .go .hideout.off { opacity: 0.45; }
-.prices .travelled { color: #2fd6a6; font-size: 0.85em; }
-.prices .go button, .prices .more { background: #1e1a15; color: #2fd6a6; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
-.prices .more { margin-top: 0.3rem; color: #c9c2ad; padding: 0.1rem 0.6rem; }
+.prices .travelled { color: var(--accent); font-size: 0.85em; }
+.prices .go button, .prices .more { background: var(--surface); color: var(--accent); border: 1px solid var(--control); border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
+.prices .more { margin-top: 0.3rem; color: var(--text-2); padding: 0.1rem 0.6rem; }
 td.score {
   --c: var(--verdict, #8fc8e8);
   color: var(--c); font-size: 0.85em; font-weight: 700; text-align: center; padding: 0 0.3em;
@@ -644,7 +644,7 @@ td.score {
 }
 tr.high { background: color-mix(in srgb, var(--verdict) 10%, transparent); }
 tr.dim { opacity: 0.45; }
-.listed-score { margin: 0.1rem 0 0.2rem; color: var(--verdict, #8fc8e8); font-weight: 600; }
-.listed .pts { color: #8fc8e8; font-size: 0.85em; margin-left: 0.4em; }
+.listed-score { margin: 0.1rem 0 0.2rem; color: var(--verdict, var(--info)); font-weight: 600; }
+.listed .pts { color: var(--info); font-size: 0.85em; margin-left: 0.4em; }
 .own-score { margin: 0.2rem 0 0.3rem; font-size: 0.95em; }
 </style>

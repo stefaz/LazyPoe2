@@ -127,17 +127,17 @@ const sections = computed<Section[]>(() => {
 </template>
 
 <style scoped>
-.help-page { color: #a59d8a; }
-h1 { font-size: 1.25rem; color: #d8b36a; margin: 0 0 0.6rem; }
+.help-page { color: var(--text-3); }
+h1 { font-size: 1.25rem; color: var(--gold); margin: 0 0 0.6rem; }
 article { margin-bottom: 0.9rem; }
-h2 { display: flex; align-items: center; gap: 0.45rem; font-size: 1.02rem; color: #e8e2d0; margin: 0 0 0.3rem; }
+h2 { display: flex; align-items: center; gap: 0.45rem; font-size: 1.02rem; color: var(--text); margin: 0 0 0.3rem; }
 .icon { width: 1.4em; text-align: center; }
 kbd {
-  font-family: inherit; font-size: 0.8em; font-weight: 600; color: #d8b36a;
-  border: 1px solid #6b604c; border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: #1e1a15;
+  font-family: inherit; font-size: 0.8em; font-weight: 600; color: var(--gold);
+  border: 1px solid var(--control); border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: var(--surface);
 }
 ol { margin: 0; padding-left: 2.6rem; }
 li { margin: 0.15rem 0; line-height: 1.4; }
-.link { background: none; border: none; padding: 0; color: #d8b36a; cursor: pointer; font-size: inherit; }
+.link { background: none; border: none; padding: 0; color: var(--gold); cursor: pointer; font-size: inherit; }
 .link:hover { text-decoration: underline; }
 </style>

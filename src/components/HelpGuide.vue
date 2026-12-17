@@ -101,20 +101,20 @@ const isSet = (b?: Binding) => !!b?.code;
 </template>
 
 <style scoped>
-.guide { color: #a59d8a; }
+.guide { color: var(--text-3); }
 ul { list-style: none; padding: 0; margin: 0 0 0.6rem; display: grid; grid-template-columns: auto auto auto 1fr; gap: 0.45rem 0.6rem; align-items: baseline; }
 li { display: contents; }
 .icon { text-align: center; }
-.name { color: #e8e2d0; font-weight: 600; white-space: nowrap; }
+.name { color: var(--text); font-weight: 600; white-space: nowrap; }
 kbd {
-  font-family: inherit; font-size: 0.85em; white-space: nowrap; color: #d8b36a;
-  border: 1px solid #6b604c; border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: #1e1a15;
+  font-family: inherit; font-size: 0.85em; white-space: nowrap; color: var(--gold);
+  border: 1px solid var(--control); border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: var(--surface);
 }
-.unset { font-size: 0.85em; white-space: nowrap; background: none; color: #e07a5f; border: 1px dashed #6b604c; border-radius: 4px; padding: 0 0.4em; cursor: pointer; }
+.unset { font-size: 0.85em; white-space: nowrap; background: none; color: #e07a5f; border: 1px dashed var(--control); border-radius: 4px; padding: 0 0.4em; cursor: pointer; }
 .link { background: none; border: none; padding: 0; cursor: pointer; text-align: left; font-size: inherit; }
-.link:hover { color: #d8b36a; text-decoration: underline; }
+.link:hover { color: var(--gold); text-decoration: underline; }
 .closing summary { cursor: pointer; }
 .detailed { margin: 0 0 0.5rem; }
-.detailed .link { color: #d8b36a; }
+.detailed .link { color: var(--gold); }
 .closing p { margin: 0.4rem 0 0 1rem; }
 </style>
