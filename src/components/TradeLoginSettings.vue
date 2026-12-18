@@ -67,16 +67,15 @@ async function saveLogin() {
 }
 
 async function removeLogin() {
+  message.value = "";
   try {
     await invoke("trade_login_clear");
+    saved.value = false;
+    editing.value = false;
+    message.value = t("Login removed from this PC.");
   } catch (e) {
-    // Still saved: it would come back at the next start.
     message.value = String(e);
-    return;
   }
-  saved.value = false;
-  editing.value = false;
-  message.value = t("Login removed from this PC.");
 }
 
 let unlisten: UnlistenFn | undefined;

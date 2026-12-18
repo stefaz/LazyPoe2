@@ -6,7 +6,7 @@
 //!   DPAPI (this Windows user only); on Linux the file can only be read by this Linux user.
 //! - Sent only to www.pathofexile.com.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager};
@@ -74,6 +74,25 @@ pub fn get(app: &AppHandle) -> Option<String> {
         .clone()
 }
 
+/// Writes `bytes` to a temporary file, then moves it over `file`: a write that fails leaves the
+/// login saved before as it was. The temporary file is private too (Linux: permissions 600).
+fn replace_file(file: &Path, bytes: &[u8]) -> Result<(), String> {
+    let tmp = file.with_extension("bin.tmp");
+    let written = write_private(&tmp, bytes).and_then(|()| std::fs::rename(&tmp, file));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    written.map_err(|e| e.to_string())
+}
+
+fn remove_file_if_present(file: &Path) -> Result<(), String> {
+    match std::fs::remove_file(file) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
 pub(crate) fn store(app: &AppHandle, value: Option<String>) -> Result<(), String> {
     let file = path(app).ok_or("no settings folder")?;
     match &value {
@@ -82,14 +101,10 @@ pub(crate) fn store(app: &AppHandle, value: Option<String>) -> Result<(), String
             if let Some(dir) = file.parent() {
                 std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
             }
-            write_private(&file, &encrypted).map_err(|e| e.to_string())?;
+            replace_file(&file, &encrypted)?;
         }
-        None => match std::fs::remove_file(&file) {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            // Still there: it would come back at the next start. Said, not hidden.
-            Err(e) => return Err(format!("The login couldn't be removed from this PC ({e}).")),
-        },
+        // Still there: it would come back at the next start. Said, not hidden.
+        None => remove_file_if_present(&file).map_err(|e| format!("The login couldn't be removed from this PC ({e})."))?,
     }
     *SESSION.lock().unwrap_or_else(|e| e.into_inner()) = Some(value);
     Ok(())
@@ -115,19 +130,76 @@ pub async fn trade_login_set(app: AppHandle, id: String) -> Result<Option<String
 
 #[tauri::command]
 pub fn trade_login_clear(app: AppHandle) -> Result<(), String> {
+    store(&app, None)?;
     crate::debug::line("[trade] login removed");
-    store(&app, None)
+    Ok(())
 }
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod tests {
-    use super::protect;
+    use super::{protect, remove_file_if_present, replace_file};
 
+    #[cfg(windows)]
     #[test]
     fn encrypts_for_this_windows_user_only() {
         let secret = b"0123456789abcdef0123456789abcdef";
         let encrypted = protect(secret, true).expect("encrypt");
         assert!(!encrypted.windows(secret.len()).any(|w| w == secret));
         assert_eq!(protect(&encrypted, false).expect("decrypt"), secret);
+    }
+
+    /// The write fails (injected: a folder where its temporary file goes): the saved login is untouched.
+    #[test]
+    fn a_failed_write_leaves_the_saved_login_as_it_was() {
+        let dir = std::env::temp_dir().join(format!("lazypoe2-trade-login-write-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("trade-login.bin");
+        std::fs::write(&file, b"synthetic old").unwrap();
+        let blocker = file.with_extension("bin.tmp");
+        std::fs::create_dir_all(&blocker).unwrap();
+        assert!(replace_file(&file, b"synthetic new").is_err());
+        assert_eq!(std::fs::read(&file).unwrap(), b"synthetic old");
+
+        std::fs::remove_dir_all(&blocker).unwrap();
+        assert!(replace_file(&file, b"synthetic new").is_ok());
+        assert_eq!(std::fs::read(&file).unwrap(), b"synthetic new");
+        assert!(!blocker.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn remove_file_treats_not_found_as_ok_and_propagates_other_errors() {
+        let dir = std::env::temp_dir().join(format!("lazypoe2-trade-session-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("trade-login.bin");
+
+        // Missing file is already cleared.
+        assert!(remove_file_if_present(&file).is_ok());
+
+        // Existing file is removed.
+        std::fs::write(&file, b"secret").unwrap();
+        assert!(remove_file_if_present(&file).is_ok());
+        assert!(!file.exists());
+
+        // Removing a directory fails with a non-NotFound error and must be propagated.
+        let blocker = dir.join("blocker");
+        std::fs::create_dir_all(&blocker).unwrap();
+        assert!(remove_file_if_present(&blocker).is_err());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Linux: the login is saved readable by this user only, its temporary copy too.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_saved_login_is_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("lazypoe2-trade-login-mode-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("trade-login.bin");
+        replace_file(&file, b"synthetic").unwrap();
+        assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(protect(b"x", true).as_deref(), Some(&b"x"[..]));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

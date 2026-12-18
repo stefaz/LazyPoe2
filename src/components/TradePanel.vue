@@ -24,6 +24,8 @@ import {
   type RowGroup,
   type TradeOptions,
   type TradeRow,
+  startRarity,
+  type SearchRarity,
 } from "../item/trade";
 import { debugLog } from "../debug";
 import { age, currencyIcon, currencyName, errorText } from "../item/listing";
@@ -85,6 +87,8 @@ function setLevelLimit(text: string) {
   if (Number.isFinite(n) && n >= 1) levelLimit.value = Math.min(n, 100);
   maxRequiredLevel.value = true;
 }
+/** The rarity searched: as the options say at first ("any": every rarity but unique). */
+const rarity = ref<SearchRarity>(startRarity(props.item, opts.value.rarityFilter));
 const preset = ref<Preset>("similar");
 const picks = ref<Picks>({});
 
@@ -98,6 +102,7 @@ watch(
   () => {
     sameBase.value = opts.value.sameBase;
     maxRequiredLevel.value = false;
+    rarity.value = startRarity(props.item, opts.value.rarityFilter);
     levelLimit.value = props.item.requiredLevel ?? 1;
     apply("similar");
   },
@@ -188,7 +193,7 @@ const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r
 const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
 
 const currentQuery = () =>
-  tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item);
+  tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item);
 
 defineExpose({ search });
 /** Opens the search on the trade site, in the browser. */
@@ -377,6 +382,15 @@ function openListing(l: Listing) {
       <input v-model="sameBase" type="checkbox" />
       {{ t("Only {base}", { base: found.base }) }}
     </label>
+    <label v-if="!found.unique" class="check base" :title="t('Only items of this rarity, as on the trade site')">
+      {{ t("Rarity") }}
+      <select v-model="rarity" class="rarity">
+        <option value="any">{{ t("Any rarity (no filter)") }}</option>
+        <option value="normal">{{ t("Normal") }}</option>
+        <option value="magic">{{ t("Magic") }}</option>
+        <option value="rare">{{ t("Rare") }}</option>
+      </select>
+    </label>
     <label v-if="item.requiredLevel" class="check base" :title="t('Only items your character can use at the same level: for levelling gear.')">
       <input v-model="maxRequiredLevel" type="checkbox" />
       {{ t("Requires level") }}
@@ -543,6 +557,7 @@ function openListing(l: Listing) {
 </template>
 
 <style scoped>
+.rarity { margin-left: 0.4em; background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 4px; padding: 0.1rem 0.3rem; font: inherit; }
 .trade { display: flex; flex-direction: column; gap: 0.3rem; }
 .head h2 { margin: 0; font-size: var(--fs-lg); color: var(--gold-bright); }
 .meta { margin: 0.1rem 0 0.2rem; color: var(--text-4); font-size: var(--fs-sm); }

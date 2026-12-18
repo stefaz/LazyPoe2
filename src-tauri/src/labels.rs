@@ -22,6 +22,9 @@ pub struct Label {
     /// The note of a list read again by itself: a green "OCR ON" dot shows it's running.
     #[serde(default)]
     pub live: bool,
+    /// The most expensive line of the list: drawn in the chosen colour.
+    #[serde(default)]
+    pub best: bool,
 }
 
 /// The screen area to read again, in screen pixels.

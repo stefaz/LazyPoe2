@@ -124,6 +124,7 @@ fn release_held(keys: &[u16]) {
     for &key in keys {
         if is_key_down(key) {
             crate::hotkeys::released_by_copy(key);
+            crate::hotkeys::swallow_repeats(key);
             send_keys(&[(key, true)]);
         }
     }

@@ -171,6 +171,7 @@ Not done yet on Linux:
 
 - the trade-site login is kept in a file only your user can read, not encrypted with the desktop's keyring;
 - the release script (`scripts/release.ps1`) and the update file don't publish Linux builds yet;
+- a shortcut key still held after a check (Ctrl let go first) isn't kept from the game: its key repeats reach it (on Windows the keyboard hook keeps them);
 - the Steam Deck's Gaming Mode (gamescope) can't show other windows over the game: use Desktop Mode.
 
 Run the X11 test against a virtual screen: `cd src-tauri && xvfb-run -a cargo test finds_and_drives -- --ignored`.

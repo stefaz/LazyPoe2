@@ -18,6 +18,8 @@ interface Label {
   muted?: boolean;
   /** The note while the list is read again by itself: "OCR ON", green dot. */
   live?: boolean;
+  /** The most expensive line: in the chosen colour. */
+  best?: boolean;
 }
 interface Area {
   x: number;
@@ -42,6 +44,8 @@ const reading = ref(false);
 let follow = false;
 /** Seconds between two reads of the list (Options → Experimental). */
 let interval = 2;
+/** Colour of the most expensive line's label (Options → Experimental). */
+const bestColor = ref("#2fd6a6");
 /** The previous look, to read again once the page has settled (not mid-animation). */
 let previous: number[] | null = null;
 let lastReread = 0;
@@ -159,6 +163,7 @@ onMounted(async () => {
     follow = s?.screenReadFollow ?? false;
     interval = Math.max(0.5, s?.screenReadInterval ?? 2);
     applyTheme(s?.theme);
+    bestColor.value = s?.screenReadBestColor || "#2fd6a6";
   };
   applySettings(await getSettings().catch(() => null));
   unlistenSettings = await listen<Settings>("settings-changed", ({ payload }) => applySettings(payload));
@@ -188,8 +193,8 @@ onUnmounted(() => {
       v-for="(l, i) in labels"
       :key="i"
       class="tag"
-      :class="{ muted: l.muted }"
-      :style="{ left: `${l.x / dpr() + 10}px`, top: `${(l.y + l.height / 2) / dpr()}px` }"
+      :class="{ muted: l.muted, best: l.best }"
+      :style="{ '--best': bestColor, left: `${l.x / dpr() + 10}px`, top: `${(l.y + l.height / 2) / dpr()}px` }"
       ><template v-if="l.live"><span class="dot" :class="{ reading }" aria-hidden="true"></span><b class="on">OCR ON</b> · </template>{{ l.text }}</span
     >
   </div>
@@ -223,5 +228,6 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
 .dot.reading { animation-duration: 0.4s; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 .on { color: #3ddc84; font-weight: 700; }
+.tag.best { color: var(--best); border-color: var(--best); box-shadow: 0 0 8px var(--best); }
 .tag.muted { color: var(--text-4); border-color: var(--line-strong); font-weight: 400; font-size: 0.85rem; }
 </style>
