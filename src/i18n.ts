@@ -243,6 +243,12 @@ const FR: Record<string, string> = {
   // ---- Options: overlay
   Overlay: "Overlay",
   "Text size": "Taille du texte",
+  "Small screen": "Petit écran",
+  Default: "Par défaut",
+  Large: "Grand",
+  "Show the explanations in full again": "Réafficher les explications en entier",
+  "Done: they show in full the next few times.": "C'est fait : elles s'affichent en entier les prochaines fois.",
+  "After a few times, explanations shrink to a “?”: point at it to read them.": "Après quelques fois, les explications se réduisent à un « ? » : pointez-le pour les lire.",
   "Background opacity": "Opacité du fond",
   "You can also resize a pinned overlay with the mouse: the text size follows.":
     "Vous pouvez aussi redimensionner un overlay épinglé à la souris : la taille du texte suit.",

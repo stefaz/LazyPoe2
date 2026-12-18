@@ -114,15 +114,15 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .map-check { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
-h3 { font-size: 0.95rem; color: #c9b27a; margin: 0.6rem 0 0.2rem; }
+h2 { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.4rem; }
+h3 { font-size: 1em; color: #c9b27a; margin: 0.6rem 0 0.2rem; }
 .check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: var(--text-2); }
 .check input { margin-top: 0.25rem; }
 .check.small { align-items: center; }
 .check.small input { margin-top: 0; }
 .name { display: block; color: var(--text); }
 .help.inline { display: inline; margin: 0; }
-.help { display: block; color: var(--text-4); font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
+.help { display: block; color: var(--text-4); font-size: var(--fs-sm); margin: 0.2rem 0 0.4rem; }
 .row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
 .label { color: var(--text); }
 select, input.rename, input.search {
@@ -131,7 +131,7 @@ select, input.rename, input.search {
 input.rename { width: 9rem; }
 input.search { width: 16rem; }
 button.armed { color: #ff9a8a; border-color: #b0453a; }
-.count { color: var(--text-3); font-size: 0.9em; }
+.count { color: var(--text-3); font-size: var(--fs-sm); }
 .mod { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.3rem; border-radius: 3px; color: #b8b0e8; }
 .mod.brick { color: var(--danger-text); background: rgba(170, 20, 30, 0.3); font-weight: 600; }
 .mod.danger { color: var(--warn); background: rgba(200, 120, 40, 0.12); }

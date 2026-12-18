@@ -78,8 +78,8 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .currencies { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.2rem; }
-.help { color: var(--text-4); font-size: 0.85em; margin: 0 0 0.5rem; }
+h2 { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.2rem; }
+.help { color: var(--text-4); font-size: var(--fs-sm); margin: 0 0 0.5rem; }
 .mode { display: flex; flex-direction: column; gap: 0.2rem; margin: 0 0 0.9rem; color: var(--text); }
 .mode label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
 h2.next { margin-top: 0.4rem; }

@@ -30,8 +30,9 @@ import { DONATE_URL } from "../links";
 type ResizeDirection = Parameters<ReturnType<typeof getCurrentWindow>["startResizeDragging"]>[0];
 
 /** Default width of one column, in CSS pixels, at scale 1. */
-const COLUMN_WIDTH = 520;
-const BASE_FONT_SIZE = 15;
+const BASE_FONT_SIZE = 16;
+/** 520 px at the former 15 px text: the same words per line. */
+const COLUMN_WIDTH = Math.round((520 * BASE_FONT_SIZE) / 15);
 /** Extra width of the currency side bar (two 2.6em columns, 0.25em apart, + 0.5em gap), at scale 1. */
 const CURRENCY_BAR_WIDTH = 6 * BASE_FONT_SIZE;
 const RESIZE_EDGES: ResizeDirection[] = [
@@ -757,7 +758,7 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .tabs { display: flex; gap: 0.3rem; margin: 0 8.4rem 0.5rem 0; }
 .tabs button {
   background: var(--surface); color: var(--text-3); border: 1px solid var(--control); border-radius: 4px;
-  padding: 0.15rem 0.6rem; font: inherit; font-size: 0.85em; cursor: pointer;
+  padding: 0.15rem 0.6rem; font: inherit; font-size: var(--fs-sm); cursor: pointer;
 }
 .tabs button.active { color: var(--gold-bright); border-color: #8a7140; background: #2a2318; }
 .tabs button:hover { color: var(--text); }
@@ -780,7 +781,7 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   background: var(--panel-bg); border-top: 1px solid var(--line); text-align: left;
 }
 .donate button {
-  font: inherit; font-size: 0.8em; padding: 0.1rem 0.5rem; cursor: pointer;
+  font: inherit; font-size: var(--fs-sm); padding: 0.1rem 0.5rem; cursor: pointer;
   color: var(--text-3); background: none; border: 1px solid transparent; border-radius: 4px;
 }
 .donate button:hover { color: var(--text); border-color: var(--control); }

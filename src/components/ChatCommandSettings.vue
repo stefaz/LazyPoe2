@@ -44,8 +44,8 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
-.danger { border: 1px solid #a8433a; background: #2a1512; border-radius: 4px; padding: 0.4rem 0.7rem; color: #e8c8c0; font-size: 0.9em; }
+h2 { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.4rem; }
+.danger { border: 1px solid #a8433a; background: #2a1512; border-radius: 4px; padding: 0.4rem 0.7rem; color: #e8c8c0; font-size: var(--fs-sm); }
 .danger p { margin: 0.25rem 0; }
 .rule { color: var(--danger-text); font-weight: 600; }
 .check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text); margin: 0.6rem 0 0.3rem; }

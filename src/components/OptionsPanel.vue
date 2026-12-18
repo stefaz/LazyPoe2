@@ -285,23 +285,23 @@ watch(
 </template>
 
 <style scoped>
-.tip { color: var(--text-4); font-size: 0.85em; margin: 0 0 0.8rem; }
+.tip { color: var(--text-4); font-size: var(--fs-sm); margin: 0 0 0.8rem; }
 .search { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; }
 .search input {
   flex: 1; max-width: 28rem; padding: 0.35rem 0.6rem; font-size: inherit;
   background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 4px;
 }
 .search input:focus { outline: none; border-color: var(--gold); }
-.search .count { color: var(--text-4); font-size: 0.85em; min-width: 3.5em; }
+.search .count { color: var(--text-4); font-size: var(--fs-sm); min-width: 3.5em; }
 .search .nav {
   background: var(--surface); color: var(--text-2); border: 1px solid var(--line); border-radius: 4px;
-  padding: 0.15rem 0.5rem; cursor: pointer; font-size: 0.8em;
+  padding: 0.15rem 0.5rem; cursor: pointer; font-size: var(--fs-sm);
 }
 .search .nav:hover { border-color: var(--gold); color: var(--gold); }
 .found-sections { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: -0.2rem 0 0.6rem; }
 .found-sections button {
   background: var(--surface); color: var(--gold); border: 1px solid var(--control); border-radius: 12px;
-  padding: 0.1rem 0.6rem; cursor: pointer; font-size: 0.85em;
+  padding: 0.1rem 0.6rem; cursor: pointer; font-size: var(--fs-sm);
 }
 .found-sections button:hover { border-color: var(--gold); }
 :deep(.search-current) { outline-width: 2px !important; background: rgba(216, 179, 106, 0.18) !important; }
@@ -314,13 +314,13 @@ watch(
   cursor: pointer; user-select: none;
 }
 .option-head:hover { background: var(--surface); }
-.option-head h2 { flex: 1; font-size: 1.1rem; color: var(--gold); margin: 0; }
+.option-head h2 { flex: 1; font-size: var(--fs-lg); color: var(--gold); margin: 0; }
 .chevron { color: var(--text-4); width: 0.8rem; }
-.badge { margin-left: 0.5rem; font-size: 0.8rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 0.3rem; vertical-align: middle; }
+.badge { margin-left: 0.5rem; font-size: 0.85rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 0.3rem; vertical-align: middle; }
 .arrows { display: flex; gap: 0.2rem; opacity: 0.35; }
 .option-head:hover .arrows { opacity: 1; }
 .arrows button {
-  width: 1.5rem; height: 1.4rem; padding: 0; font-size: 0.8rem; line-height: 1;
+  width: 1.5rem; height: 1.4rem; padding: 0; font-size: var(--fs-sm); line-height: 1;
   background: var(--surface); color: var(--text-2); border: 1px solid var(--control); border-radius: 3px; cursor: pointer;
 }
 .arrows button:disabled { opacity: 0.3; cursor: default; }

@@ -74,12 +74,12 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .prices { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
+h2 { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.4rem; }
 .name { color: var(--text); min-width: 6rem; }
 .row { display: flex; align-items: center; gap: 0.8rem; margin: 0.4rem 0; flex-wrap: wrap; }
 .check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-2); }
 .unit { gap: 0.3rem; }
 .refresh { margin: 0.3rem 0 0; }
 select { background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 4px; padding: 0.2rem 0.4rem; }
-.help { color: var(--text-4); font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
+.help { color: var(--text-4); font-size: var(--fs-sm); margin: 0.2rem 0 0.6rem; }
 </style>

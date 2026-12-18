@@ -224,8 +224,8 @@ onUnmounted(() => {
 .error { color: #e07a5f; }
 .guide-folded { color: var(--text-3); margin-bottom: 0.6rem; }
 .guide-folded summary { cursor: pointer; margin-bottom: 0.4rem; }
-.data { margin-top: 1rem; font-size: 0.85em; opacity: 0.8; }
-.options-title { font-size: 1.25rem; color: var(--gold); margin: 0 0 0.4rem; }
+.data { margin-top: 1rem; font-size: var(--fs-sm); opacity: 0.8; }
+.options-title { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.4rem; }
 .debug { margin-top: 1.5rem; color: var(--text-3); }
 .debug textarea { width: 100%; margin: 0.5rem 0; background: var(--surface); color: var(--text); border: 1px solid var(--control); }
 .debug button { background: var(--surface-high); color: var(--text); border: 1px solid var(--control); padding: 0.3rem 0.8rem; cursor: pointer; }

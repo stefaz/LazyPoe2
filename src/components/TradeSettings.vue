@@ -189,7 +189,7 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .trade-settings { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
+h2 { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.4rem; }
 .name { color: var(--text); margin: 0.3rem 0; }
 .next { margin-top: 0.8rem; }
 .check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-2); margin: 0.25rem 0; }
@@ -199,5 +199,5 @@ h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
 .row { display: flex; align-items: center; gap: 0.8rem; }
 .count { width: 3.5rem; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit; }
 select { background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 4px; padding: 0.2rem 0.4rem; }
-.help { color: var(--text-4); font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
+.help { color: var(--text-4); font-size: var(--fs-sm); margin: 0.2rem 0 0.6rem; }
 </style>

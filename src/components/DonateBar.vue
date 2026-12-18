@@ -47,8 +47,8 @@ const open = ref(false);
 .support:hover { border-color: var(--control); background: #241f19; }
 .heart-icon { width: 1.25rem; height: 1.25rem; fill: #ff6e8c; flex: none; }
 .panel { margin-bottom: 0.5rem; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 6px; background: #1a1612; color: var(--text-2); }
-.panel h3 { margin: 0 0 0.4rem; color: var(--text); font-size: 1.05rem; }
-.panel p, .panel ol { margin: 0 0 0.4rem; font-size: 0.92em; }
+.panel h3 { margin: 0 0 0.4rem; color: var(--text); font-size: var(--fs-lg); }
+.panel p, .panel ol { margin: 0 0 0.4rem; font-size: var(--fs-sm); }
 .panel ol { padding-left: 1.3rem; }
 .heart { color: #ff6e8c; }
 .heart.white { color: #fff; }

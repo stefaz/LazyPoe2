@@ -77,14 +77,14 @@ onMounted(() => nextTick(() => emit("layout")));
 </template>
 
 <style scoped>
-.experimental { color: #9a9283; font-size: 0.85em; margin: -0.2rem 0 0.4rem; }
+.experimental { color: #9a9283; font-size: var(--fs-sm); margin: -0.2rem 0 0.4rem; }
 .screen-read { display: flex; flex-direction: column; gap: 0.35rem; }
-h2 { margin: 0; font-size: 1.15em; color: var(--gold-bright); }
-.meta { margin: 0; color: var(--text-4); font-size: 0.85em; }
+h2 { margin: 0; font-size: var(--fs-lg); color: var(--gold-bright); }
+.meta { margin: 0; color: var(--text-4); font-size: var(--fs-sm); }
 .meta strong { color: var(--text-2); font-weight: 600; }
-.warn { margin: 0; color: var(--gold); font-size: 0.9em; }
-.error { margin: 0; color: var(--danger-text); font-size: 0.9em; }
-.none { margin: 0; color: var(--text-3); font-size: 0.9em; }
+.warn { margin: 0; color: var(--gold); font-size: var(--fs-sm); }
+.error { margin: 0; color: var(--danger-text); font-size: var(--fs-sm); }
+.none { margin: 0; color: var(--text-3); font-size: var(--fs-sm); }
 .found { list-style: none; margin: 0.2rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .found li { display: flex; gap: 0.5rem; align-items: baseline; }
 .tier { min-width: 2.8rem; color: var(--text); font-weight: 600; }
@@ -94,7 +94,7 @@ h2 { margin: 0; font-size: 1.15em; color: var(--gold-bright); }
 .text { color: var(--current-mods, var(--mod-magic)); }
 .text.abyssal { color: #c58ad8; }
 .mark { color: #c58ad8; }
-.detail { color: var(--text-4); font-size: 0.82em; }
+.detail { color: var(--text-4); font-size: var(--fs-sm); }
 .actions { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
 .actions button {
   background: var(--surface);
@@ -106,5 +106,5 @@ h2 { margin: 0; font-size: 1.15em; color: var(--gold-bright); }
   cursor: pointer;
 }
 .actions button.quiet { color: var(--text-4); }
-.raw { margin: 0; max-height: 14rem; overflow: auto; color: var(--text-4); font-size: 0.8em; white-space: pre-wrap; }
+.raw { margin: 0; max-height: 14rem; overflow: auto; color: var(--text-4); font-size: var(--fs-sm); white-space: pre-wrap; }
 </style>

@@ -118,15 +118,15 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
 .score.on input { border-color: #2f6a8a; color: var(--info); }
 .per-tier {
   background: var(--surface); color: var(--text-4); border: 1px solid var(--line); border-radius: 3px; padding: 0 0.3rem;
-  cursor: pointer; font: inherit; font-size: 0.8em;
+  cursor: pointer; font: inherit; font-size: var(--fs-sm);
 }
 .per-tier.open { color: var(--info); border-color: #2f6a8a; }
-.tiers { display: flex; flex-wrap: wrap; gap: 0.3rem; flex-basis: 100%; font-size: 0.85em; color: var(--text-4); }
+.tiers { display: flex; flex-wrap: wrap; gap: 0.3rem; flex-basis: 100%; font-size: var(--fs-sm); color: var(--text-4); }
 .tiers label { display: inline-flex; align-items: center; gap: 0.15rem; }
 .tiers input { width: 2.4em; }
 .score input, .tiers input {
   text-align: center; padding: 0 0.1rem; background: var(--bg); color: var(--text);
-  border: 1px solid var(--control); border-radius: 3px; font: inherit; font-size: 0.9em;
+  border: 1px solid var(--control); border-radius: 3px; font: inherit; font-size: var(--fs-sm);
 }
 .score input::placeholder, .tiers input::placeholder { color: #5a5246; }
 .mark { display: inline-flex; align-items: center; gap: 0.1rem; }
@@ -140,7 +140,7 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
 .mark.good.on button { color: var(--good); border-color: #3f7d58; }
 .mark input {
   width: 1.9em; text-align: center; padding: 0 0.1rem; background: var(--bg); color: var(--text);
-  border: 1px solid var(--control); border-radius: 3px; font: inherit; font-size: 0.9em;
+  border: 1px solid var(--control); border-radius: 3px; font: inherit; font-size: var(--fs-sm);
 }
 .mark:not(.on) input { opacity: 0.5; }
 .mark.low.on input { border-color: #7a2a30; }

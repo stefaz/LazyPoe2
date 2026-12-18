@@ -213,9 +213,9 @@ async function copyHandle() {
 
 <style scoped>
 .about { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
+h2 { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.4rem; }
 .line { margin: 0 0 0.5rem; }
-.muted { color: var(--text-4); font-size: 0.9em; }
+.muted { color: var(--text-4); font-size: var(--fs-sm); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0; }
 button {
   background: var(--surface-high); color: var(--text); border: 1px solid var(--control); padding: 0.25rem 0.8rem; cursor: pointer;
@@ -225,7 +225,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 button.primary { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
 .contact { margin-top: 0.6rem; color: var(--text-2); }
 .handle { color: var(--gold); user-select: all; margin: 0 0.3rem; }
-button.small { padding: 0.05rem 0.5rem; font-size: 0.85em; }
+button.small { padding: 0.05rem 0.5rem; font-size: var(--fs-sm); }
 .check { display: flex; align-items: center; gap: 0.3rem; color: var(--text-2); }
 .record { margin-top: 0.8rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 4px; }
 .record.on { border-color: #c0392b; }
@@ -237,5 +237,5 @@ button.stop { background: #3a1512; border-color: var(--danger); color: var(--dan
 .donate p { margin: 0 0 0.3rem; color: var(--text-2); }
 .unlock { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
 .unlock input { flex: 1; min-width: 12rem; background: var(--surface); color: var(--text); border: 1px solid var(--control); padding: 0.25rem 0.5rem; }
-.message { color: var(--text-3); font-size: 0.9em; }
+.message { color: var(--text-3); font-size: var(--fs-sm); }
 </style>

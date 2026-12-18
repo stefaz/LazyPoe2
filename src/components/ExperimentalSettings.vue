@@ -98,9 +98,9 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .experimental { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
+h2 { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.4rem; }
 .badge {
-  font-size: 0.75em; vertical-align: middle; padding: 0.05em 0.45em; border-radius: 3px;
+  font-size: var(--fs-sm); vertical-align: middle; padding: 0.05em 0.45em; border-radius: 3px;
   color: var(--bg); background: var(--warn); text-transform: uppercase; letter-spacing: 0.05em;
 }
 .check + .check { margin-top: 0.6rem; }
@@ -111,5 +111,5 @@ h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
 .interval input { width: 4.5em; margin: 0 0.3em; background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 4px; padding: 0.1rem 0.3rem; }
 .check.off { opacity: 0.5; cursor: default; }
 .name { display: block; color: var(--text); }
-.help { display: block; color: var(--text-4); font-size: 0.85em; max-width: 42rem; }
+.help { display: block; color: var(--text-4); font-size: var(--fs-sm); max-width: 42rem; }
 </style>

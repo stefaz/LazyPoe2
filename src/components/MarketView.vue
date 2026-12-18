@@ -215,14 +215,14 @@ watch([one, stack, sparkline], layout);
 
 <style scoped>
 .market { padding: 0.2rem 0 0.4rem; }
-h2 { margin: 0; color: var(--text); font-size: 1.1em; }
+h2 { margin: 0; color: var(--text); font-size: var(--fs-lg); }
 .meta { margin: 0.15rem 0 0.5rem; color: var(--text-3); }
 .price { margin: 0.2rem 0; display: flex; align-items: center; gap: 0.4rem; }
 .price .label { color: var(--text-3); min-width: 7.5rem; }
-.price b { color: var(--accent); font-size: 1.1em; }
+.price b { color: var(--accent); font-size: var(--fs-lg); }
 .price b.down { color: var(--danger); }
 .price .volume { color: var(--text); }
-.source { margin: 0.4rem 0; color: #7d7564; font-size: 0.85em; }
+.source { margin: 0.4rem 0; color: #7d7564; font-size: var(--fs-sm); }
 .source a { color: inherit; text-decoration: underline dotted; cursor: pointer; }
 .source a:hover { color: var(--gold); }
 .actions { margin-top: 0.5rem; display: flex; gap: 0.4rem; }
@@ -232,9 +232,9 @@ h2 { margin: 0; color: var(--text); font-size: 1.1em; }
 }
 .actions button:hover { border-color: var(--accent); }
 .prices { margin-top: 0.4rem; border-top: 1px solid var(--line); padding-top: 0.3rem; }
-.prices .total { margin: 0 0 0.2rem; color: var(--text-2); font-size: 0.85em; }
-.prices .error { margin: 0; color: var(--danger-text); font-size: 0.85em; }
-.prices table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+.prices .total { margin: 0 0 0.2rem; color: var(--text-2); font-size: var(--fs-sm); }
+.prices .error { margin: 0; color: var(--danger-text); font-size: var(--fs-sm); }
+.prices table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .prices td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: var(--text-2); }
 .prices .amount { text-align: right; color: var(--text); font-weight: 600; width: 3.5rem; }
 .prices .currency { white-space: nowrap; }
@@ -244,5 +244,5 @@ h2 { margin: 0; color: var(--text); font-size: 1.1em; }
 .prices .go { width: 2rem; text-align: right; white-space: nowrap; }
 .prices .go button { background: var(--surface); color: var(--gold-bright); border: 1px solid var(--control); border-radius: 3px; cursor: pointer; padding: 0.1rem 0.3rem; line-height: 1; }
 .prices .go .hideout.off { opacity: 0.45; }
-.prices .travelled { color: var(--accent); font-size: 0.85em; }
+.prices .travelled { color: var(--accent); }
 </style>

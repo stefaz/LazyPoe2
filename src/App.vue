@@ -45,10 +45,15 @@ const isOverlay = view === "overlay";
   --info: #8fc8e8;
   --mod-magic: #8888ff;
 
+  /* Three text sizes: body (1em), secondary (hints, tiers, labels) and titles. Relative to where
+     they are used, so the overlay's text size setting scales them all. */
+  --fs-sm: 0.85em;
+  --fs-lg: 1.15em;
+
   /* Arimo (bundled) has Arial's letter widths: where Arial is missing (Linux), the overlay's
      fixed-width columns still fit their text. */
   font-family: Inter, Avenir, Helvetica, Arial, "Arimo Variable", sans-serif;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--text);
   background-color: var(--bg);
 }

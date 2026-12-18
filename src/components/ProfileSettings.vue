@@ -86,8 +86,8 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .profiles { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
-.help { color: var(--text-4); font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
+h2 { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.4rem; }
+.help { color: var(--text-4); font-size: var(--fs-sm); margin: 0.2rem 0 0.4rem; }
 .row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
 .label { color: var(--text); }
 select, input.rename {

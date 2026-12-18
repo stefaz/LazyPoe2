@@ -128,12 +128,12 @@ const sections = computed<Section[]>(() => {
 
 <style scoped>
 .help-page { color: var(--text-3); }
-h1 { font-size: 1.25rem; color: var(--gold); margin: 0 0 0.6rem; }
+h1 { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.6rem; }
 article { margin-bottom: 0.9rem; }
-h2 { display: flex; align-items: center; gap: 0.45rem; font-size: 1.02rem; color: var(--text); margin: 0 0 0.3rem; }
+h2 { display: flex; align-items: center; gap: 0.45rem; font-size: var(--fs-lg); color: var(--text); margin: 0 0 0.3rem; }
 .icon { width: 1.4em; text-align: center; }
 kbd {
-  font-family: inherit; font-size: 0.8em; font-weight: 600; color: var(--gold);
+  font-family: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--gold);
   border: 1px solid var(--control); border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: var(--surface);
 }
 ol { margin: 0; padding-left: 2.6rem; }

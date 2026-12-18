@@ -170,11 +170,11 @@ input { background: var(--surface-sunken); color: var(--text); border: 1px solid
 button { background: var(--surface); color: var(--text-2); border: 1px solid var(--control); border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; }
 button:disabled { opacity: 0.5; cursor: default; }
 button.link { background: none; border: none; color: var(--accent); text-decoration: underline; padding: 0; }
-.danger { border: 1px solid #a8433a; background: #2a1512; border-radius: 4px; padding: 0.4rem 0.7rem; color: #e8c8c0; font-size: 0.9em; }
+.danger { border: 1px solid #a8433a; background: #2a1512; border-radius: 4px; padding: 0.4rem 0.7rem; color: #e8c8c0; font-size: var(--fs-sm); }
 .danger p { margin: 0.25rem 0; }
 .rule { color: var(--danger-text); font-weight: 600; }
-.help { color: var(--text-4); font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
-.message { color: var(--text-2); font-size: 0.85em; margin: 0.3rem 0; }
-.guide { color: var(--text-2); font-size: 0.85em; margin: 0.4rem 0 0; padding-left: 1.3rem; }
+.help { color: var(--text-4); font-size: var(--fs-sm); margin: 0.2rem 0 0.6rem; }
+.message { color: var(--text-2); font-size: var(--fs-sm); margin: 0.3rem 0; }
+.guide { color: var(--text-2); font-size: var(--fs-sm); margin: 0.4rem 0 0; padding-left: 1.3rem; }
 .guide li { margin: 0.15rem 0; }
 </style>

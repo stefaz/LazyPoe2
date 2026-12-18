@@ -99,13 +99,13 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .window-settings { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: var(--gold); margin: 0 0 0.4rem; }
+h2 { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.4rem; }
 h2.next { margin-top: 1rem; }
 .language { background: var(--surface); color: var(--text); border: 1px solid var(--line); padding: 0.25rem 0.5rem; margin-bottom: 0.2rem; }
 .startup { margin-bottom: 0.6rem; }
 .check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
 .name { display: block; color: var(--text); }
-.help { display: block; color: var(--text-4); font-size: 0.85em; }
+.help { display: block; color: var(--text-4); font-size: var(--fs-sm); }
 .options { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin: 0.4rem 0 0.4rem 1.6rem; }
 .options.off { opacity: 0.45; }
 .corner { display: flex; }

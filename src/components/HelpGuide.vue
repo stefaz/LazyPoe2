@@ -107,10 +107,10 @@ li { display: contents; }
 .icon { text-align: center; }
 .name { color: var(--text); font-weight: 600; white-space: nowrap; }
 kbd {
-  font-family: inherit; font-size: 0.85em; white-space: nowrap; color: var(--gold);
+  font-family: inherit; font-size: var(--fs-sm); white-space: nowrap; color: var(--gold);
   border: 1px solid var(--control); border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: var(--surface);
 }
-.unset { font-size: 0.85em; white-space: nowrap; background: none; color: #e07a5f; border: 1px dashed var(--control); border-radius: 4px; padding: 0 0.4em; cursor: pointer; }
+.unset { font-size: var(--fs-sm); white-space: nowrap; background: none; color: #e07a5f; border: 1px dashed var(--control); border-radius: 4px; padding: 0 0.4em; cursor: pointer; }
 .link { background: none; border: none; padding: 0; cursor: pointer; text-align: left; font-size: inherit; }
 .link:hover { color: var(--gold); text-decoration: underline; }
 .closing summary { cursor: pointer; }
