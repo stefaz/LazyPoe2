@@ -290,6 +290,8 @@ function naturalHeight(): number {
  * its height follows, as far as the game window allows; its place and width stay the user's.
  */
 async function onLayout() {
+  // Measured once the change is drawn: a view can tell before it redraws (a list folded).
+  await nextTick();
   // Closed (Escape, a click outside): a search answering late doesn't bring it back.
   if (!item.value || !shown.value) return;
   if (!detached.value) return show(true);

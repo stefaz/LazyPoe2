@@ -196,6 +196,11 @@ mockIPC(
             ],
           },
         }));
+      case "show_overlay":
+      case "fit_overlay_height":
+        // The heights asked for, for a check that the overlay fits its content.
+        ((window as unknown as { __fits?: unknown[] }).__fits ??= []).push({ cmd, height: (args as { contentHeight: number }).contentHeight });
+        return null;
       case "overlay_max_height":
         return Number(params.get("maxh") ?? 4000);
       case "take_pending_crash":
