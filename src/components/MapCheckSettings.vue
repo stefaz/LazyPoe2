@@ -138,7 +138,7 @@ button.armed { color: #ff9a8a; border-color: #b0453a; }
 .mod.wanted { color: var(--good); background: rgba(60, 140, 90, 0.1); }
 .marks { display: flex; gap: 0.2rem; flex: none; }
 .marks button {
-  width: 1.7rem; padding: 0; background: var(--surface); color: #5f584a; border: 1px solid var(--control); border-radius: 3px; cursor: pointer; font: inherit;
+  width: 1.7rem; padding: 0; background: var(--surface); color: var(--line-strong); border: 1px solid var(--control); border-radius: 3px; cursor: pointer; font: inherit;
 }
 /* Emojis keep their colour: the ones not chosen are dimmed. */
 .marks button:not(.on) { opacity: 0.35; filter: grayscale(1); }

@@ -103,7 +103,7 @@ h2 { margin: 0; font-size: var(--fs-lg); color: var(--gold-bright); }
   font: inherit; text-align: left;
 }
 .lines button:hover { border-color: var(--control); background: var(--surface); }
-.lines button.implicit { color: #b8b0a0; }
+.lines button.implicit { color: var(--text-2); }
 .lines button.brick { color: var(--danger-text); background: rgba(170, 20, 30, 0.28); font-weight: 600; }
 .lines button.danger { color: var(--warn); background: rgba(200, 120, 40, 0.14); }
 .lines button.wanted { color: var(--good); background: rgba(60, 140, 90, 0.12); }

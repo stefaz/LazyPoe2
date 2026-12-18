@@ -77,7 +77,7 @@ onMounted(() => nextTick(() => emit("layout")));
 </template>
 
 <style scoped>
-.experimental { color: #9a9283; font-size: var(--fs-sm); margin: -0.2rem 0 0.4rem; }
+.experimental { color: var(--text-4); font-size: var(--fs-sm); margin: -0.2rem 0 0.4rem; }
 .screen-read { display: flex; flex-direction: column; gap: 0.35rem; }
 h2 { margin: 0; font-size: var(--fs-lg); color: var(--gold-bright); }
 .meta { margin: 0; color: var(--text-4); font-size: var(--fs-sm); }

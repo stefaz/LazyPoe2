@@ -220,7 +220,7 @@ h2 { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.4rem; }
 button {
   background: var(--surface-high); color: var(--text); border: 1px solid var(--control); padding: 0.25rem 0.8rem; cursor: pointer;
 }
-button:hover { border-color: #8a7c60; }
+button:hover { border-color: var(--control); }
 button:disabled { opacity: 0.6; cursor: default; }
 button.primary { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
 .contact { margin-top: 0.6rem; color: var(--text-2); }

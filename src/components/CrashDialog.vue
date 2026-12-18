@@ -92,7 +92,7 @@ p { margin: 0.4em 0; color: var(--text-2); }
 pre {
   margin: 0.6em 0;
   padding: 0.5em 0.6em;
-  background: #120f0c;
+  background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 4px;
   color: var(--text);
@@ -105,7 +105,7 @@ pre {
 .note { color: var(--good); font-size: var(--fs-sm); }
 .buttons { display: flex; gap: 0.5em; justify-content: flex-end; margin-top: 0.8em; }
 button {
-  background: #2a241d;
+  background: var(--surface-raised);
   color: var(--text);
   border: 1px solid var(--control);
   border-radius: 4px;

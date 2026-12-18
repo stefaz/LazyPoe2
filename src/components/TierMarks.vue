@@ -128,7 +128,7 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
   text-align: center; padding: 0 0.1rem; background: var(--bg); color: var(--text);
   border: 1px solid var(--control); border-radius: 3px; font: inherit; font-size: var(--fs-sm);
 }
-.score input::placeholder, .tiers input::placeholder { color: #5a5246; }
+.score input::placeholder, .tiers input::placeholder { color: var(--line-strong); }
 .mark { display: inline-flex; align-items: center; gap: 0.1rem; }
 .mark button {
   background: var(--surface); border: 1px solid var(--control); border-radius: 3px; padding: 0 0.25rem; cursor: pointer; font: inherit; line-height: 1.3;
@@ -146,5 +146,5 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
 .mark.low.on input { border-color: #7a2a30; }
 .mark.fair.on input { border-color: #6e4a26; }
 .mark.good.on input { border-color: #2f5a40; }
-.mark input::placeholder { color: #4a4337; }
+.mark input::placeholder { color: var(--line-strong); }
 </style>

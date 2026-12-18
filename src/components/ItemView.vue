@@ -163,6 +163,10 @@ const slotLabel = (slot: string) => {
 };
 /** The notice shows until a piece of gear is saved for this item type, and in the comparison. */
 const anySaved = computed(() => gearSlots.value.some((s) => props.myGear?.[s]));
+/** The status row under the item's type: verdict, tier marks, "my gear", ticked currencies (bar closed). */
+const showStatus = computed(
+  () => !!score.value || hasGrades.value || (gearSlots.value.length > 0 && !!props.itemText) || (!props.currencyBar && picked.value.length > 0),
+);
 function toggleCompare(slot: string) {
   comparing.value = comparing.value === slot ? null : slot;
   emit("layout");
@@ -693,9 +697,11 @@ onUnmounted(() => headObserver.disconnect());
   <section class="item">
     <!-- Name and base: kept at the top while the overlay scrolls. -->
     <header ref="head" class="item-head">
-      <h2 v-if="item.name">{{ item.name }}</h2>
-      <h2 class="base" :class="{ hint: baseTooltip }" :title="baseTooltip">
-        {{ item.baseLabel ?? (item.rarity === "Magic" ? item.baseType : baseLabel(baseName)) }}
+      <h2>
+        <span v-if="item.name" class="name">{{ item.name }}</span>
+        <span class="base" :class="{ hint: baseTooltip }" :title="baseTooltip">{{
+          item.baseLabel ?? (item.rarity === "Magic" ? item.baseType : baseLabel(baseName))
+        }}</span>
       </h2>
     </header>
     <p class="meta">
@@ -709,47 +715,66 @@ onUnmounted(() => headObserver.disconnect());
         · {{ item.unidentifiedTier ? t("Unidentified (Tier {tier})", { tier: item.unidentifiedTier }) : t("Unidentified") }}</span
       >
     </p>
-    <p v-if="hasGrades" class="grades">
-      <span v-if="gradeCount('good')" class="g-good">★ {{ t(gradeCount("good") === 1 ? "1 good modifier" : "{n} good modifiers", { n: gradeCount("good") }) }}</span>
-      <span v-if="gradeCount('fair')" class="g-fair">⚠ {{ t(gradeCount("fair") === 1 ? "1 fair" : "{n} fair", { n: gradeCount("fair") }) }}</span>
-      <span v-if="gradeCount('low')" class="g-low">⛔ {{ t(gradeCount("low") === 1 ? "1 low tier" : "{n} low tiers", { n: gradeCount("low") }) }}</span>
-    </p>
-    <p v-if="score" class="gear-score" :style="{ color: scoreVerdict?.color ?? '#a59d8a' }">
-      <b>{{ t("Gear score") }} {{ score.total }}</b><template v-if="scoreVerdict"> · {{ t(scoreVerdict.label) }}</template>
-    </p>
-    <div v-if="gearSlots.length && itemText" class="my-gear">
-      <span v-if="savedHere" class="saved-here">✓ {{ t("Saved as my gear ({slot})", { slot: slotLabel(savedHere) }) }}</span>
-      <template v-for="slot in gearSlots" :key="slot">
-        <button
-          v-if="slot !== savedHere && myGear?.[slot] && !inactiveSlot(slot, weaponSets, activeSet)"
-          :class="{ on: comparing === slot }"
-          :title="t('Compare this item with the one you saved as yours.')"
-          @click="toggleCompare(slot)"
-        >
-          ⇄ {{ t("Compare with my gear ({slot})", { slot: slotLabel(slot) }) }}
-        </button>
+    <!-- One row for the verdict, the tier marks, "my gear" and the ticked currencies. -->
+    <div v-if="showStatus" class="status">
+      <span v-if="score" class="gear-score" :style="{ color: scoreVerdict?.color ?? 'var(--text-3)' }">
+        <b>{{ t("Gear score") }} {{ score.total }}</b><template v-if="scoreVerdict"> · {{ t(scoreVerdict.label) }}</template>
+      </span>
+      <span v-if="hasGrades" class="grade-counts">
+        <span v-if="gradeCount('good')" class="g-good" :title="t(gradeCount('good') === 1 ? '1 good modifier' : '{n} good modifiers', { n: gradeCount('good') })">★ {{ gradeCount("good") }}</span>
+        <span v-if="gradeCount('fair')" class="g-fair" :title="t(gradeCount('fair') === 1 ? '1 fair' : '{n} fair', { n: gradeCount('fair') })">⚠ {{ gradeCount("fair") }}</span>
+        <span v-if="gradeCount('low')" class="g-low" :title="t(gradeCount('low') === 1 ? '1 low tier' : '{n} low tiers', { n: gradeCount('low') })">⛔ {{ gradeCount("low") }}</span>
+      </span>
+      <template v-if="gearSlots.length && itemText">
+        <span v-if="savedHere" class="saved-here" :title="t('Saved as my gear ({slot})', { slot: slotLabel(savedHere) })">✓ {{ t("My gear") }}</span>
+        <template v-for="slot in gearSlots" :key="slot">
+          <button
+            v-if="slot !== savedHere && myGear?.[slot] && !inactiveSlot(slot, weaponSets, activeSet)"
+            class="chip"
+            :class="{ on: comparing === slot }"
+            :title="t('Compare with my gear ({slot})', { slot: slotLabel(slot) }) + '\n' + t('Compare this item with the one you saved as yours.')"
+            @click="toggleCompare(slot)"
+          >
+            ⇄ {{ gearSlots.length > 1 ? slotLabel(slot) : t("Compare") }}
+          </button>
+        </template>
+        <template v-if="!savedHere">
+          <!-- One slot: saved at once. Several (rings, weapon sets): the slot is chosen first. -->
+          <button
+            v-if="gearSlots.length === 1"
+            class="chip"
+            :title="
+              t(myGear?.[gearSlots[0]] ? 'Replace my gear ({slot})' : 'This is my gear ({slot})', { slot: slotLabel(gearSlots[0]) }) +
+              '\n' + t('Save this item as the one you wear in this slot, to compare others with it.') + '\n' + t(MANUAL)
+            "
+            @click="saveIn(gearSlots[0])"
+          >
+            ＋ {{ t("My gear") }}
+          </button>
+          <button
+            v-else
+            class="chip"
+            :class="{ on: picking }"
+            :title="t('This is my gear…') + '\n' + t('Save this item as the one you wear in a slot, to compare others with it.') + '\n' + t(MANUAL)"
+            @click="picking = !picking"
+          >
+            ＋ {{ t("My gear…") }}
+          </button>
+        </template>
       </template>
-      <template v-if="!savedHere">
-        <!-- One slot: saved at once. Several (rings, weapon sets): the slot is chosen first. -->
-        <button
-          v-if="gearSlots.length === 1"
-          :title="t('Save this item as the one you wear in this slot, to compare others with it.') + '\n' + t(MANUAL)"
-          @click="saveIn(gearSlots[0])"
-        >
-          {{ t(myGear?.[gearSlots[0]] ? "Replace my gear ({slot})" : "This is my gear ({slot})", { slot: slotLabel(gearSlots[0]) }) }}
-        </button>
-        <button v-else :class="{ on: picking }" :title="t('Save this item as the one you wear in a slot, to compare others with it.') + '\n' + t(MANUAL)" @click="picking = !picking">
-          {{ t("This is my gear…") }}
-        </button>
+      <span v-if="!currencyBar && picked.length" class="picked-line" :title="t('Ticked currencies:')">
+        <img v-for="p in picked" :key="p.currency.id" :src="iconOf(p.currency.id)" :alt="t(gameName(p.currency.name))" :title="t(gameName(p.currency.name))" />
+      </span>
+      <template v-if="gearSlots.length && itemText">
+        <div v-if="picking && !savedHere" class="slot-pick">
+          <span class="label">{{ t("Where do you wear it?") }}</span>
+          <button v-for="slot in gearSlots" :key="slot" class="chip" @click="saveIn(slot)">
+            {{ slotLabel(slot) }}<span v-if="myGear?.[slot]" class="replaces"> · {{ t("replaces {name}", { name: savedName(slot) }) }}</span>
+          </button>
+        </div>
+        <span v-if="noGearSaved" class="no-gear">{{ t("No gear saved for this slot yet: copy your own item in game, then click \"This is my gear\".") }}</span>
+        <HintNote v-if="!anySaved && !noGearSaved" id="manual" class="manual" :text="t(MANUAL)" :subject="item" />
       </template>
-      <div v-if="picking && !savedHere" class="slot-pick">
-        <span class="label">{{ t("Where do you wear it?") }}</span>
-        <button v-for="slot in gearSlots" :key="slot" @click="saveIn(slot)">
-          {{ slotLabel(slot) }}<span v-if="myGear?.[slot]" class="replaces"> · {{ t("replaces {name}", { name: savedName(slot) }) }}</span>
-        </button>
-      </div>
-      <span v-if="noGearSaved" class="no-gear">{{ t("No gear saved for this slot yet: copy your own item in game, then click \"This is my gear\".") }}</span>
-      <HintNote v-if="!anySaved && !noGearSaved" id="manual" class="manual" :text="t(MANUAL)" :subject="item" />
     </div>
     <div v-if="comparing && mine" class="compare">
       <p class="compare-head">
@@ -787,11 +812,6 @@ onUnmounted(() => headObserver.disconnect());
       {{ t("None of your ticked currencies can be used on this item.") }}
     </p>
 
-    <!-- Bar closed: just the ticked currencies the lists follow (open the bar to change them). -->
-    <p v-if="!currencyBar && picked.length" class="picked-line">
-      {{ t("Ticked currencies:") }}
-      <img v-for="p in picked" :key="p.currency.id" :src="iconOf(p.currency.id)" :alt="t(gameName(p.currency.name))" :title="t(gameName(p.currency.name))" />
-    </p>
     <div v-for="p in currencyBar ? picked : []" :key="p.currency.id" class="currency-info">
       <div class="currency-head">
         <img v-for="m in p.outcome.materials ?? []" :key="m.name" :src="m.icon" alt="" :title="gameName(m.name)" />
@@ -1012,7 +1032,7 @@ onUnmounted(() => headObserver.disconnect());
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px;
 }
 .currency img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.currency:hover { border-color: #8a7c60; }
+.currency:hover { border-color: var(--control); }
 .currency.unusable img { filter: grayscale(1); opacity: 0.4; }
 .currency.active { border-color: var(--accent); background: var(--accent-bg); }
 .currency-info { margin: 0.3em 0 0.2em; padding: 0.35em 0.5em; border: 1px solid var(--line); border-radius: 4px; background: rgba(255, 255, 255, 0.02); }
@@ -1028,7 +1048,7 @@ onUnmounted(() => headObserver.disconnect());
 .by { display: flex; gap: 0.1em; flex: none; padding-top: 0.05em; }
 .by img { width: 1.15em; height: 1.15em; }
 .none-applies { margin: 0.4em 0 0; color: var(--text-3); }
-.picked-line { display: flex; align-items: center; gap: 0.25em; margin: 0.3em 0 0; color: var(--text-3); font-size: var(--fs-sm); }
+.picked-line { display: flex; align-items: center; gap: 0.25em; }
 .picked-line img { width: 1.5em; height: 1.5em; }
 /* One fixed slot per picked currency (icon + chance), so the columns line up. */
 .by-chances { display: flex; gap: 0.7em; flex: none; }
@@ -1044,25 +1064,25 @@ onUnmounted(() => headObserver.disconnect());
 .unique-mods li { list-style: none; }
 .unique-mods li:not(.implicit) .mod-lines { color: var(--gold); }
 .unique-mods .mod-lines { display: flex; flex-direction: column; }
-.gear-score { margin: 0.2rem 0; font-size: 1em; }
-.gear-score.none { color: var(--text-4); font-size: var(--fs-sm); }
-/* A modifier's gear score points: a badge at the far right, apart from its stats. */
-.current li:has(.pts) { width: 100%; }
+/* A modifier's gear score points: their own column at the right of the row. */
 .pts {
-  margin-left: auto; padding-left: 1em; flex: none; align-self: flex-start;
-  color: var(--info); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap;
+  margin-left: auto; padding-left: 0.6em; min-width: 4.2em; flex: none; align-self: flex-start; text-align: right;
+  color: var(--info); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; padding-top: 0.1em;
 }
-.pts::before { content: "◆ "; color: #2f6a8a; }
-.my-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; margin: 0.25rem 0; }
-.my-gear button {
-  font: inherit; font-size: var(--fs-sm); padding: 0.1em 0.5em; cursor: pointer;
+/* Verdict, tier marks, "my gear", ticked currencies: one row of small items. */
+.status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.8em; margin: 0.1rem 0 0.35rem; }
+.gear-score { font-size: 1em; }
+.grade-counts { display: flex; gap: 0.6em; font-weight: 600; cursor: help; }
+.chip {
+  font: inherit; font-size: var(--fs-sm); padding: 0.05em 0.5em; cursor: pointer;
   color: var(--text-2); background: var(--surface); border: 1px solid var(--control); border-radius: 4px;
 }
-.my-gear button.on { color: var(--info); border-color: #2f6a8a; }
-.my-gear .no-gear { flex-basis: 100%; color: var(--warn); font-size: var(--fs-sm); }
+.chip:hover { color: var(--text); }
+.chip.on { color: var(--info); border-color: var(--info); }
+.status .no-gear { flex-basis: 100%; color: var(--warn); font-size: var(--fs-sm); }
 .compare .manual { color: var(--text-4); font-size: var(--fs-sm); margin-top: 0.3em; }
-.my-gear .manual { color: var(--text-4); font-size: var(--fs-sm); }
-.my-gear .manual.full { flex-basis: 100%; }
+.status .manual { color: var(--text-4); font-size: var(--fs-sm); }
+.status .manual.full { flex-basis: 100%; }
 .compare { margin: 0.3rem 0; padding: 0.35em 0.5em; border: 1px solid #2a3a44; border-radius: 4px; }
 .compare p { margin: 0.1em 0; }
 .compare-head, .compare-row { display: grid; grid-template-columns: 1fr 4.5em 4.5em 4em; gap: 0.4em; align-items: baseline; }
@@ -1073,10 +1093,12 @@ onUnmounted(() => headObserver.disconnect());
 .compare .diff.up { color: var(--good); }
 .compare .diff.down { color: var(--danger-text); }
 .grades button.active .lvl { color: var(--accent); }
-h2 { margin: 0; color: #f0d98a; font-size: var(--fs-lg); line-height: 1.25; }
-h2.base { color: var(--text); }
+/* Name and base on one line (they wrap when long). */
+h2 { margin: 0; font-size: var(--fs-lg); line-height: 1.25; display: flex; flex-wrap: wrap; column-gap: 0.45em; }
+h2 .name { color: #f0d98a; }
+h2 .base { color: var(--text); }
 .hint { cursor: help; }
-h2.hint { width: fit-content; text-decoration: underline dotted var(--text-4); text-underline-offset: 3px; }
+h2 .hint { text-decoration: underline dotted var(--text-4); text-underline-offset: 3px; }
 .of { color: var(--text-4); }
 .meta { color: var(--text-3); margin: 0.15em 0 0.4em; }
 .warn { color: #e07a5f; margin: 0.2em 0; }
@@ -1091,25 +1113,25 @@ h2.hint { width: fit-content; text-decoration: underline dotted var(--text-4); t
 .group h3, .item > h3 { font-size: 1em; margin: 0.6em 0 0.25em; border-bottom: 1px solid var(--line); padding-bottom: 0.15em; }
 ul { list-style: none; padding: 0; margin: 0; }
 /* The item's own modifiers first; what could roll in a recessed box under them, its columns in line with theirs. */
-.current { padding-left: 0.6em; }
 .possible {
-  padding: 0.25em 0 0.15em calc(0.6em - 2px); margin-bottom: 0.2em;
-  background: rgba(0, 0, 0, 0.28); border-left: 2px solid var(--line-strong); border-radius: 0 4px 4px 0;
+  margin-bottom: 0.2em; background: rgba(0, 0, 0, 0.28); border-left: 2px solid var(--line-strong); border-radius: 0 4px 4px 0;
 }
-/* fit-content: the hover area (tooltip) stops at the end of the text. */
-li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bottom: 0.15em; }
+/* One row per modifier, the width of the column: a thin line between the item's own, stripes in what could roll. */
+li { display: flex; gap: 0.4em; padding: 0.12em 0.3em 0.12em 0.6em; }
+.possible li { padding-left: calc(0.6em - 2px); }
+.current > li + li:not(.rule-edit) { border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+.possible li:nth-child(even) { background: rgba(255, 255, 255, 0.035); }
 .mod-lines { display: flex; flex-direction: column; }
 .current .mod-lines { color: var(--current-mods, var(--mod-magic)); }
 /* Item check: the profile's rule on the modifier (before removable/fractured, which win). */
 .current li.g-good .mod-lines { color: var(--good); }
 .current li.g-fair .mod-lines { color: var(--warn); }
 .current li.g-low .mod-lines { color: var(--danger-text); }
-.grades { margin: 0.2rem 0; display: flex; gap: 0.8rem; font-weight: 600; font-size: var(--fs-sm); }
 .g-good { color: var(--good); }
 .g-fair { color: var(--warn); }
 .g-low { color: var(--danger-text); }
-.current li.rule-click { cursor: pointer; border-radius: 3px; }
-.current li.rule-click:hover, .current li.rule-click.open { background: rgba(255, 255, 255, 0.05); }
+.current li.rule-click { cursor: pointer; }
+.current li.rule-click:hover, .current li.rule-click.open { background: rgba(255, 255, 255, 0.06); }
 .current li.rule-edit {
   display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.1rem 0 0.4rem 3.6em;
   padding: 0.25rem 0.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
@@ -1134,7 +1156,7 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
   text-decoration: var(--removed-line, line-through); text-decoration-color: var(--destructive, var(--danger));
 }
 .current li.removable { position: relative; }
-.current li.removable::before { content: "−"; position: absolute; left: -0.6em; top: 0; font-weight: 700; color: var(--destructive, var(--danger)); }
+.current li.removable::before { content: "−"; position: absolute; left: 0.05em; top: 0.12em; font-weight: 700; color: var(--destructive, var(--danger)); }
 /* Fractured: the game's gold, and a badge saying so. */
 .current li.fractured .mod-lines { color: #c4ab72; }
 .fractured-badge {
@@ -1142,9 +1164,9 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
   padding: 0 0.25rem;
   font-size: var(--fs-sm);
   color: #e2c98c;
-  border: 1px solid #7a6638;
+  border: 1px solid var(--gold-line);
   border-radius: 3px;
-  background: #2a2317;
+  background: var(--surface-raised);
   white-space: nowrap;
   vertical-align: middle;
 }
@@ -1169,10 +1191,10 @@ button.possible-title:hover { background: rgba(255, 255, 255, 0.06); }
 .bone img { width: 1.4em; height: 1.4em; vertical-align: middle; }
 .essence-icon { width: 1.2em; height: 1.2em; flex: none; }
 .essence-name { color: var(--text-3); font-size: var(--fs-sm); min-width: 8.5em; padding-top: 0.1em; }
-.my-gear .saved-here { color: var(--good); align-self: center; }
-.my-gear .slot-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
-.my-gear .slot-pick .label { color: var(--text-3); font-size: var(--fs-sm); }
-.my-gear .slot-pick .replaces { color: var(--text-4); }
+.status .saved-here { color: var(--good); align-self: center; }
+.status .slot-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+.status .slot-pick .label { color: var(--text-3); font-size: var(--fs-sm); }
+.status .slot-pick .replaces { color: var(--text-4); }
 .source button.link { background: none; border: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; }
 .source button.link:hover { color: var(--gold); }
 </style>

@@ -337,6 +337,6 @@ watch(
   background: none; border: none; color: var(--text); cursor: pointer; font: inherit;
 }
 .menu button:hover:not(:disabled) { background: var(--surface-raised); }
-.menu button:disabled { color: #5a5244; cursor: default; }
+.menu button:disabled { color: var(--line-strong); cursor: default; }
 .menu .sep { border-top: 1px solid var(--line); margin: 0.25rem 0; }
 </style>

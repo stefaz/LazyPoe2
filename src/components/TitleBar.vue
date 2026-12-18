@@ -91,7 +91,7 @@ async function close() {
 .edition { color: var(--accent); }
 .titlebar {
   display: flex; align-items: center; gap: 0.5rem; height: 2.4rem; flex: none;
-  padding-left: 0.7rem; background: #0f0d0a; border-bottom: 1px solid var(--line); user-select: none;
+  padding-left: 0.7rem; background: var(--bg); border-bottom: 1px solid var(--line); user-select: none;
 }
 .icon { width: 1.3rem; height: 1.3rem; }
 .title { flex: 1; color: var(--gold); font-weight: 600; letter-spacing: 0.02em; }

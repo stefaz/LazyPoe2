@@ -7,7 +7,7 @@ import { onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { matchNames, type ScreenLine } from "../item/screen-read";
-import { getSettings, type Settings } from "../settings";
+import { applyTheme, getSettings, type Settings } from "../settings";
 
 interface Label {
   x: number;
@@ -158,6 +158,7 @@ onMounted(async () => {
   const applySettings = (s: Settings | null) => {
     follow = s?.screenReadFollow ?? false;
     interval = Math.max(0.5, s?.screenReadInterval ?? 2);
+    applyTheme(s?.theme);
   };
   applySettings(await getSettings().catch(() => null));
   unlistenSettings = await listen<Settings>("settings-changed", ({ payload }) => applySettings(payload));
@@ -206,8 +207,8 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
   transform: translateY(-50%);
   padding: 0.1rem 0.45rem;
   border-radius: 4px;
-  background: rgba(20, 17, 14, 0.92);
-  border: 1px solid #6b5a2e;
+  background: rgba(var(--bg-rgb), 0.92);
+  border: 1px solid var(--gold-line);
   color: var(--gold-bright);
   font-weight: 600;
   font-size: 0.95rem;
@@ -222,5 +223,5 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
 .dot.reading { animation-duration: 0.4s; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 .on { color: #3ddc84; font-weight: 700; }
-.tag.muted { color: #9a9283; border-color: #4a4338; font-weight: 400; font-size: 0.85rem; }
+.tag.muted { color: var(--text-4); border-color: var(--line-strong); font-weight: 400; font-size: 0.85rem; }
 </style>

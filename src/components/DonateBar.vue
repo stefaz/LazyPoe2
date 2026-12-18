@@ -44,9 +44,9 @@ const open = ref(false);
   display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.55rem 0.8rem;
   background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; text-align: left;
 }
-.support:hover { border-color: var(--control); background: #241f19; }
+.support:hover { border-color: var(--control); background: var(--surface); }
 .heart-icon { width: 1.25rem; height: 1.25rem; fill: #ff6e8c; flex: none; }
-.panel { margin-bottom: 0.5rem; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 6px; background: #1a1612; color: var(--text-2); }
+.panel { margin-bottom: 0.5rem; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-sunken); color: var(--text-2); }
 .panel h3 { margin: 0 0 0.4rem; color: var(--text); font-size: var(--fs-lg); }
 .panel p, .panel ol { margin: 0 0 0.4rem; font-size: var(--fs-sm); }
 .panel ol { padding-left: 1.3rem; }

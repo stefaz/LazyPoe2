@@ -2,7 +2,7 @@
 // How the overlay looks: text size, background opacity and which parts of the item view it shows.
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { DEFAULT_TEXT_COLORS, getSettings, ITEM_SECTIONS, saveSettings, type ItemSection, type Settings } from "../settings";
+import { DEFAULT_TEXT_COLORS, getSettings, ITEM_SECTIONS, saveSettings, THEMES, type ItemSection, type Settings, type Theme } from "../settings";
 import { t } from "../i18n";
 import { resetHints } from "../hints";
 
@@ -34,6 +34,12 @@ function setColor(key: keyof Settings["textColors"], e: Event) {
     saveTimer = undefined;
     saveSettings(next);
   }, 60);
+}
+function setTheme(theme: Theme) {
+  if (!settings.value) return;
+  const next: Settings = { ...settings.value, theme };
+  settings.value = next;
+  saveSettings(next);
 }
 function resetColors() {
   if (!settings.value) return;
@@ -132,6 +138,20 @@ onUnmounted(() => unlisten?.());
       {{ t("Shows the new item in the pinned overlay") }}
     </label>
 
+    <p class="name sections-title">{{ t("Colour scheme (window and overlay)") }}</p>
+    <div class="themes">
+      <button
+        v-for="th in THEMES"
+        :key="th.id"
+        :class="{ on: (settings.theme ?? 'slate') === th.id }"
+        :data-theme="th.id"
+        class="theme"
+        @click="setTheme(th.id)"
+      >
+        <span class="swatch" aria-hidden="true"><i /><i /><i /></span>{{ t(th.name) }}
+      </button>
+    </div>
+
     <p class="name sections-title">{{ t("Text colours") }}</p>
     <div class="colors">
       <label v-for="row in COLOR_ROWS" :key="row.key" class="color">
@@ -175,6 +195,18 @@ h2 { font-size: var(--fs-lg); color: var(--gold); margin: 0 0 0.4rem; }
 .color input { width: 2rem; height: 1.5rem; padding: 0; border: 1px solid var(--control); background: none; cursor: pointer; }
 .reset { background: var(--surface-high); color: var(--text); border: 1px solid var(--control); padding: 0.2rem 0.7rem; cursor: pointer; }
 .check.strike { margin-top: 0.4rem; }
+.themes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+/* Each button in its own scheme (App.vue's tokens follow data-theme on any element). */
+.theme {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.7rem; cursor: pointer; font: inherit;
+  background: var(--bg); color: var(--text); border: 1px solid var(--control); border-radius: 4px;
+}
+.theme.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.swatch { display: flex; }
+.swatch i { width: 0.8rem; height: 1rem; }
+.swatch i:nth-child(1) { background: var(--surface-raised); }
+.swatch i:nth-child(2) { background: var(--surface-high); }
+.swatch i:nth-child(3) { background: var(--text-3); }
 .presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.5rem 11.6rem; }
 .presets button { background: var(--surface); color: var(--text-2); border: 1px solid var(--control); border-radius: 4px; padding: 0.15rem 0.6rem; cursor: pointer; font: inherit; font-size: var(--fs-sm); }
 .presets button.on { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }

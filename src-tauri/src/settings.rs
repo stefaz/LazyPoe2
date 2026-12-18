@@ -451,6 +451,8 @@ pub struct Settings {
     pub hot_corner: HotCorner,
     /// Interface language: "auto" (Windows language), "en" or "fr".
     pub language: String,
+    /// Colour scheme of the windows and the overlay: "slate", "graphite", "midnight" or "classic".
+    pub theme: String,
     /// Experimental: chance of each possible mod, from poe2db's weights. On by default.
     pub show_chances: bool,
     /// Experimental: the screen read shortcut (OCR). Off: its key isn't taken from the game.
@@ -504,6 +506,7 @@ impl Default for Settings {
             overlay: OverlaySettings::default(),
             hot_corner: HotCorner::default(),
             language: "auto".into(),
+            theme: "slate".into(),
             show_chances: true,
             screen_read: true,
             screen_read_follow: true,

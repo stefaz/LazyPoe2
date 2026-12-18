@@ -17,12 +17,58 @@ const isOverlay = view === "overlay";
 </template>
 
 <style>
-:root {
-  /* Design tokens: every colour of the interface comes from here. Contrast on --bg (WCAG):
-     text 14.5:1, text-2 10.6:1, text-3 7:1, text-4 5.7:1 (help and hints: 4.5:1 or more on
-     every surface); --control 3.8:1, the boundary of buttons, boxes and chips (3:1 or more);
-     --line, separators only (decorative). */
+/* Colour schemes (Options → Overlay): the surfaces, lines and text greys. Each keeps the same
+   contrasts on --bg (WCAG): text about 15:1, text-2 11:1, text-3 7:1, text-4 5.5:1 (help and
+   hints: 4.5:1 or more on every surface); --control 3.5:1 or more, the boundary of buttons,
+   boxes and chips; --line, separators only (decorative). Slate is the default. */
+:root, [data-theme="slate"] {
+  --bg: #101318;
+  --bg-rgb: 16, 19, 24;
+  --surface-sunken: #0c0f13;
+  --surface: #171b21;
+  --surface-raised: #1f242c;
+  --surface-high: #2a303a;
+  --line: #262b33;
+  --line-strong: #363d48;
+  --control: #6b7584;
+  --text: #e7eaef;
+  --text-2: #c5cad3;
+  --text-3: #a1a9b5;
+  --text-4: #8e97a4;
+}
+[data-theme="graphite"] {
+  --bg: #121212;
+  --bg-rgb: 18, 18, 18;
+  --surface-sunken: #0e0e0e;
+  --surface: #1b1b1b;
+  --surface-raised: #242424;
+  --surface-high: #303030;
+  --line: #2a2a2a;
+  --line-strong: #3d3d3d;
+  --control: #767676;
+  --text: #ececec;
+  --text-2: #c9c9c9;
+  --text-3: #a6a6a6;
+  --text-4: #989898;
+}
+[data-theme="midnight"] {
+  --bg: #0d1220;
+  --bg-rgb: 13, 18, 32;
+  --surface-sunken: #0a0e19;
+  --surface: #131a2b;
+  --surface-raised: #1a2337;
+  --surface-high: #243049;
+  --line: #1f2940;
+  --line-strong: #303d58;
+  --control: #6a7a9a;
+  --text: #e5e9f3;
+  --text-2: #c3cadb;
+  --text-3: #9eaac2;
+  --text-4: #8c98b2;
+}
+[data-theme="classic"] {
   --bg: #14110e;
+  --bg-rgb: 20, 17, 14;
   --surface-sunken: #17140f;
   --surface: #1e1a15;
   --surface-raised: #2a251e;
@@ -34,10 +80,16 @@ const isOverlay = view === "overlay";
   --text-2: #c9c2ad;
   --text-3: #a59d8a;
   --text-4: #968c78;
+}
+:root {
+  /* Shared by every scheme: accents, judgements and the game's own colours. */
   --accent: #2fd6a6;
   --accent-bg: #10302a;
   --gold: #d8b36a;
   --gold-bright: #e8c477;
+  /* Gold borders and backgrounds (active tabs, tier badges), mixed into the scheme's background. */
+  --gold-line: color-mix(in srgb, var(--gold) 45%, var(--bg));
+  --gold-bg: color-mix(in srgb, var(--gold) 14%, var(--bg));
   --good: #8fd6a8;
   --warn: #f0a65a;
   --danger: #e05a4f;

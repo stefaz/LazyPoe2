@@ -19,7 +19,7 @@ import { readItem } from "../mod-data";
 import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import type { ItemCopyEvent } from "../events";
-import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
+import { applyStrikeRemoved, applyTextColors, applyTheme, getSettings, saveSettings, type Settings } from "../settings";
 import { priceLabel, prices, refreshPrices, resolveLeague } from "../prices";
 import { modData } from "../mod-data";
 import { tradeSearch, tradeUrl } from "../item/trade";
@@ -73,6 +73,7 @@ const settings = ref<Settings | null>(null);
 watch(() => settings.value?.language, applyLanguage, { immediate: true });
 watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep: true });
 watch(() => settings.value?.overlay.strikeRemoved, applyStrikeRemoved, { immediate: true });
+watch(() => settings.value?.theme, applyTheme, { immediate: true });
 const columns = ref(1);
 const pinned = ref(false);
 /** Equipment, jewels and flasks: the items the trade search knows how to describe. */
@@ -126,9 +127,9 @@ const panelStyle = computed(() => ({
   width: detached.value ? "100vw" : `${contentWidth() * zoom.value}px`,
   height: detached.value ? "100vh" : undefined,
   fontSize: `${BASE_FONT_SIZE * zoom.value}px`,
-  background: `rgba(20, 17, 14, ${settings.value?.overlay.opacity ?? 0.95})`,
+  background: `rgba(var(--bg-rgb), ${settings.value?.overlay.opacity ?? 0.95})`,
   // Behind the sticky item name: nearly opaque, so what scrolls under it doesn't show through.
-  "--panel-bg": `rgba(20, 17, 14, ${Math.max(settings.value?.overlay.opacity ?? 0.95, 0.97)})`,
+  "--panel-bg": `rgba(var(--bg-rgb), ${Math.max(settings.value?.overlay.opacity ?? 0.95, 0.97)})`,
   ...(frameAt("title") ? { "--head-tint": frameAt("title") } : {}),
   ...(frameAt("border") ? { borderColor: frameAt("border"), boxShadow: `inset 0 0 0 1px ${frameAt("border")}` } : {}),
 }));
@@ -747,7 +748,7 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   max-height: 100vh;
   overflow-y: auto;
   padding: 0.6rem 0.8rem;
-  background: rgba(20, 17, 14, 0.94);
+  background: rgba(var(--bg-rgb), 0.94);
   border: 1px solid var(--control);
   border-radius: 4px;
 }
@@ -760,7 +761,7 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   background: var(--surface); color: var(--text-3); border: 1px solid var(--control); border-radius: 4px;
   padding: 0.15rem 0.6rem; font: inherit; font-size: var(--fs-sm); cursor: pointer;
 }
-.tabs button.active { color: var(--gold-bright); border-color: #8a7140; background: #2a2318; }
+.tabs button.active { color: var(--gold-bright); border-color: var(--gold-line); background: var(--surface-raised); }
 .tabs button:hover { color: var(--text); }
 .panel { position: relative; min-height: 2.8rem; }
 .recording {
@@ -804,7 +805,7 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 /* The title bar in the item's colour (Options → Item check): a tint behind the name. */
 /* The tint reaches both edges of the panel (a wide shadow, clipped to the bar's own height). */
 .panel[style*="--head-tint"] :deep(.item-head) {
-  --tint: color-mix(in srgb, var(--head-tint) 32%, rgb(20, 17, 14));
+  --tint: color-mix(in srgb, var(--head-tint) 32%, var(--bg));
   background: var(--tint);
   box-shadow: 0 0 0 100vmax var(--tint);
   clip-path: inset(0 -100vmax);
@@ -820,7 +821,7 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px;
   color: var(--text-4); cursor: pointer;
 }
-.icon:hover { border-color: #8a7c60; color: var(--text-2); }
+.icon:hover { border-color: var(--control); color: var(--text-2); }
 .currency-toggle.active, .pin.active { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
 .close:hover { color: #e07a5f; border-color: #e07a5f; }
 .resize { position: fixed; z-index: 10; }

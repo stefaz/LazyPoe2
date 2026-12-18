@@ -453,7 +453,7 @@ input.search { width: 14rem; }
 }
 .levels input.min { width: 4.5em; text-align: center; }
 .levels .to { color: var(--text-4); align-self: center; }
-.levels input.min::placeholder { color: #5a5246; font-size: var(--fs-sm); }
+.levels input.min::placeholder { color: var(--line-strong); font-size: var(--fs-sm); }
 .levels input.name-box { width: 11em; }
 .levels select.look { background: var(--surface); color: var(--text-2); border: 1px solid var(--control); border-radius: 3px; font: inherit; font-size: var(--fs-sm); }
 .levels input.colour { width: 1.8em; height: 1.4em; padding: 0; border: 1px solid var(--control); background: none; cursor: pointer; }

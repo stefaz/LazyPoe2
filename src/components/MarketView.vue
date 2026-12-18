@@ -222,7 +222,7 @@ h2 { margin: 0; color: var(--text); font-size: var(--fs-lg); }
 .price b { color: var(--accent); font-size: var(--fs-lg); }
 .price b.down { color: var(--danger); }
 .price .volume { color: var(--text); }
-.source { margin: 0.4rem 0; color: #7d7564; font-size: var(--fs-sm); }
+.source { margin: 0.4rem 0; color: var(--control); font-size: var(--fs-sm); }
 .source a { color: inherit; text-decoration: underline dotted; cursor: pointer; }
 .source a:hover { color: var(--gold); }
 .actions { margin-top: 0.5rem; display: flex; gap: 0.4rem; }
@@ -235,7 +235,7 @@ h2 { margin: 0; color: var(--text); font-size: var(--fs-lg); }
 .prices .total { margin: 0 0 0.2rem; color: var(--text-2); font-size: var(--fs-sm); }
 .prices .error { margin: 0; color: var(--danger-text); font-size: var(--fs-sm); }
 .prices table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.prices td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: var(--text-2); }
+.prices td { padding: 0.12rem 0.25rem; border-bottom: 1px solid var(--surface); color: var(--text-2); }
 .prices .amount { text-align: right; color: var(--text); font-weight: 600; width: 3.5rem; }
 .prices .currency { white-space: nowrap; }
 .prices .currency img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 0.25rem; }

@@ -90,7 +90,7 @@ h2.next { margin-top: 0.4rem; }
 }
 .currency img { width: 1.8rem; height: 1.8rem; object-fit: contain; }
 .currency.active { color: var(--text); border-color: var(--accent); background: var(--accent-bg); opacity: 1; }
-.currency:hover { border-color: #8a7c60; }
+.currency:hover { border-color: var(--control); }
 .reset { margin-top: 0.5rem; background: var(--surface-high); color: var(--text); border: 1px solid var(--control); padding: 0.25rem 0.8rem; cursor: pointer; }
-.reset:hover { border-color: #8a7c60; }
+.reset:hover { border-color: var(--control); }
 </style>

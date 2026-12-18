@@ -360,7 +360,7 @@ function openListing(l: Listing) {
       <h2>{{ item.name ?? item.baseLabel ?? item.baseType }}</h2>
       <p class="meta">{{ t("Price check") }} · {{ league }} · {{ saleLabel }}</p>
     </header>
-    <p v-if="ownScore" class="own-score" :style="{ color: ownScore.verdict?.color ?? '#a59d8a' }">
+    <p v-if="ownScore" class="own-score" :style="{ color: ownScore.verdict?.color ?? 'var(--text-3)' }">
       <b>{{ t("Gear score") }} {{ ownScore.total }}</b><template v-if="ownScore.verdict"> · {{ t(ownScore.verdict.label) }}</template>
     </p>
 
@@ -563,10 +563,10 @@ function openListing(l: Listing) {
 .row .text strong { color: var(--text); }
 .group:has(h3) .row:not(.on) .text { color: var(--text-3); }
 .note { margin-left: 0.3rem; font-size: var(--fs-sm); color: var(--text-4); border: 1px solid var(--line); border-radius: 3px; padding: 0 0.2rem; }
-.note.q20 { color: #d9b45a; border-color: #6b5a2e; cursor: help; white-space: nowrap; }
+.note.q20 { color: #d9b45a; border-color: var(--gold-line); cursor: help; white-space: nowrap; }
 .now { margin-left: 0.3rem; font-size: var(--fs-sm); color: var(--text-4); white-space: nowrap; }
 .tier + .tier { margin-left: -0.25rem; }
-.tier { font-size: var(--fs-sm); color: var(--gold); border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.25rem; }
+.tier { font-size: var(--fs-sm); color: var(--gold); border: 1px solid var(--gold-line); border-radius: 3px; padding: 0 0.25rem; }
 .min {
   width: 3.9rem; background: var(--surface-sunken); color: var(--text); border: 1px solid var(--line); border-radius: 3px; padding: 0.1rem 0.25rem; font: inherit; font-size: var(--fs-sm); text-align: right;
 }
@@ -601,14 +601,14 @@ function openListing(l: Listing) {
 .unknown { color: var(--text-4); font-size: var(--fs-sm); margin: 0.3rem 0 0; }
 .actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
 .actions .primary { flex: 1; background: #1f3a2f; color: var(--accent); border-color: var(--accent); font-weight: 600; }
-.min::placeholder { color: #5a5446; }
+.min::placeholder { color: var(--line-strong); }
 .prices { margin-top: 0.4rem; border-top: 1px solid var(--line); padding-top: 0.3rem; }
 .prices .total { margin: 0 0 0.2rem; color: var(--text-2); font-size: var(--fs-sm); }
 .prices .stale { color: var(--gold); }
 .prices .error { margin: 0; color: var(--danger-text); font-size: var(--fs-sm); }
 /* Small text: what is inside the table (bars, tiers, points) inherits it, not smaller again. */
 .prices table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.prices td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: var(--text-2); }
+.prices td { padding: 0.12rem 0.25rem; border-bottom: 1px solid var(--surface); color: var(--text-2); }
 .prices .amount { text-align: right; color: var(--text); font-weight: 600; width: 3.5rem; }
 .prices .currency { white-space: nowrap; }
 .prices .currency img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 0.25rem; }
@@ -618,10 +618,10 @@ function openListing(l: Listing) {
 .prices .go { width: 5rem; text-align: right; white-space: nowrap; }
 .prices .go button { vertical-align: middle; line-height: 1; }
 .prices .go .see { color: var(--text-3); padding: 0.1rem 0.3rem; }
-.prices .go .see.on { color: var(--gold-bright); border-color: #6b5a2e; }
+.prices .go .see.on { color: var(--gold-bright); border-color: var(--gold-line); }
 .prices tr.open td { border-bottom-color: transparent; }
 .prices tr.item td { padding: 0 0.25rem 0.35rem; }
-.listed { background: #15120e; border: 1px solid var(--line); border-radius: 3px; padding: 0.3rem 0.45rem; }
+.listed { background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 0.3rem 0.45rem; }
 .listed p { margin: 0; line-height: 1.35; }
 .listed .title { color: var(--gold-bright); font-weight: 600; }
 .listed .ilvl { margin-left: 0.4rem; color: var(--text-4); font-weight: 400; }

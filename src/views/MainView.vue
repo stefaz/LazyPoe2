@@ -14,7 +14,7 @@ import HelpGuide from "../components/HelpGuide.vue";
 import HelpPage from "../components/HelpPage.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
-import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
+import { applyStrikeRemoved, applyTextColors, applyTheme, getSettings, saveSettings, type Settings } from "../settings";
 import { prices, refreshPrices } from "../prices";
 import { marketName } from "../item/market";
 import MarketView from "../components/MarketView.vue";
@@ -42,6 +42,7 @@ watch(helpOpen, (open) => open && (optionsOpen.value = false));
 watch(() => settings.value?.language, applyLanguage, { immediate: true });
 watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep: true });
 watch(() => settings.value?.overlay.strikeRemoved, applyStrikeRemoved, { immediate: true });
+watch(() => settings.value?.theme, applyTheme, { immediate: true });
 /** Donors don't see the donate bar. */
 const supporter = ref(true);
 /** "I have a code" in the donate bar: options open on the donor code form. */
@@ -220,7 +221,7 @@ onUnmounted(() => {
   display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0.4rem 0.7rem;
   border: 1px solid var(--accent); border-radius: 4px; background: var(--accent-bg); color: var(--text);
 }
-.update-banner button { background: var(--accent); color: #0f0d0a; border: none; padding: 0.2rem 0.7rem; cursor: pointer; }
+.update-banner button { background: var(--accent); color: var(--bg); border: none; padding: 0.2rem 0.7rem; cursor: pointer; }
 .error { color: #e07a5f; }
 .guide-folded { color: var(--text-3); margin-bottom: 0.6rem; }
 .guide-folded summary { cursor: pointer; margin-bottom: 0.4rem; }

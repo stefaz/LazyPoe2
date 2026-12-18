@@ -321,7 +321,7 @@ kbd.unset { color: var(--text-4); font-style: italic; }
 .actions { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
 .actions button { min-width: 5.5rem; }
 button { background: var(--surface-high); color: var(--text); border: 1px solid var(--control); padding: 0.25rem 0.8rem; cursor: pointer; }
-button:hover { border-color: #8a7c60; }
+button:hover { border-color: var(--control); }
 .message { color: var(--text-3); font-size: var(--fs-sm); }
 .reset { margin: 0.5rem 0.5rem 0 0; }
 </style>

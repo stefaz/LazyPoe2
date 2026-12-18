@@ -32,10 +32,25 @@ export const DEFAULT_TEXT_COLORS = { currentMods: "#8888ff", possibleMods: "#c9c
 export function applyTextColors(colors: Settings["textColors"] | undefined) {
   const c = { ...DEFAULT_TEXT_COLORS, ...colors };
   document.documentElement.style.setProperty("--current-mods", c.currentMods);
-  document.documentElement.style.setProperty("--possible-mods", c.possibleMods);
+  // Left at its default, the possible mods follow the colour scheme's secondary text.
+  const possible = c.possibleMods.toLowerCase() === DEFAULT_TEXT_COLORS.possibleMods ? "var(--text-2)" : c.possibleMods;
+  document.documentElement.style.setProperty("--possible-mods", possible);
   document.documentElement.style.setProperty("--can-roll", c.canRoll);
   document.documentElement.style.setProperty("--destructive", c.destructive);
   document.documentElement.style.setProperty("--price-bars", c.priceBars);
+}
+
+export const THEMES: { id: Theme; name: string }[] = [
+  { id: "slate", name: "Slate (blue-grey)" },
+  { id: "graphite", name: "Graphite (neutral grey)" },
+  { id: "midnight", name: "Midnight (dark blue)" },
+  { id: "classic", name: "Classic (brown)" },
+];
+export type Theme = "slate" | "graphite" | "midnight" | "classic";
+
+/** The colour scheme (App.vue's token sets), in every window. */
+export function applyTheme(theme: Theme | undefined) {
+  document.documentElement.dataset.theme = theme ?? "slate";
 }
 
 /** Modifiers a currency would remove: struck through (default) or only coloured. */
@@ -125,6 +140,8 @@ export interface Settings {
   };
   /** Interface language. */
   language: "auto" | "en" | "fr";
+  /** Colour scheme of the windows and the overlay. */
+  theme: Theme;
   /** Experimental: chance of each possible mod (poe2db weights). */
   showChances: boolean;
   /** Map check: waystone and tablet modifiers marked dangerous or wanted, by profile (build). */
