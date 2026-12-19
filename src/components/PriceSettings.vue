@@ -22,9 +22,8 @@ async function refreshNow() {
 
 async function update(change: Partial<Settings["prices"]>) {
   if (!settings.value) return;
-  const next: Settings = { ...settings.value, prices: { ...settings.value.prices, ...change } };
-  settings.value = next;
-  await saveSettings(next);
+  settings.value = { ...settings.value, prices: { ...settings.value.prices, ...change } };
+  const next = await saveSettings({ prices: change });
   refreshPrices(next.prices);
 }
 function toggleUnit(id: PriceUnit) {

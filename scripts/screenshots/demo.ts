@@ -6,6 +6,7 @@ import { createApp, nextTick } from "vue";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import App from "../../src/App.vue";
+import { applyChanges } from "../../src/settings";
 
 const params = new URLSearchParams(location.search);
 const view = params.get("view") ?? "overlay";
@@ -108,6 +109,7 @@ const settings = {
   ),
   optionsOrder: [],
   optionsCollapsed: [],
+  optionsHidden: [],
   checkUpdates: true,
   lastUpdateCheck: Math.floor(Date.now() / 1000),
   supporter: null,
@@ -124,8 +126,7 @@ mockIPC(
         return settings;
       case "save_settings":
         // Kept, so the next read sees it (as the app does).
-        Object.assign(settings, (args as { settings: object }).settings);
-        return null;
+        return Object.assign(settings, applyChanges<object>(settings, (args as { changes: object }).changes));
       case "price_leagues":
         return [
           { name: "Conquerors of Wraeclast", displayName: "Conquerors of Wraeclast", hardcore: false, indexed: true },

@@ -13,6 +13,10 @@ import { debugReport, debugState, openDebugReport, setRecording, watchDebugState
 /** Opens the donor code form at once (from the donate bar's "I have a code"). */
 const props = defineProps<{ startUnlock?: boolean }>();
 
+function showWhatsNew() {
+  window.dispatchEvent(new Event("show-whats-new"));
+}
+
 const version = ref("");
 const settings = ref<Settings | null>(null);
 const supporter = ref(true);
@@ -27,9 +31,7 @@ const donorCode = ref("");
 
 async function toggleDailyCheck() {
   if (!settings.value) return;
-  const next = { ...settings.value, checkUpdates: !settings.value.checkUpdates };
-  await saveSettings(next);
-  settings.value = next;
+  settings.value = await saveSettings({ checkUpdates: !settings.value.checkUpdates });
 }
 
 async function copyDiagnostic() {
@@ -155,6 +157,7 @@ async function copyHandle() {
     </div>
 
     <div class="row">
+      <button @click="showWhatsNew">{{ t("What's new") }}</button>
       <button @click="openUrl(REPO)">{{ t("GitHub page") }}</button>
       <button @click="openUrl(DISCORD_URL)">{{ t("Discord server") }}</button>
       <button @click="openUrl(`${REPO}/issues`)">{{ t("Send feedback") }}</button>

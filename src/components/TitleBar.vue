@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Title bar of the main window, which has no system frame (decorations: false).
 // Dragging the bar moves the window; double-clicking it maximises.
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
+import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import icon from "../assets/app-icon.png";
 import { t } from "../i18n";
@@ -10,6 +11,16 @@ defineProps<{ optionsOpen?: boolean; helpOpen?: boolean }>();
 defineEmits<{ toggleOptions: []; toggleHelp: [] }>();
 
 const edition = __EDITION__;
+const version = ref("");
+onMounted(async () => {
+  if (edition) return;
+  try {
+    version.value = await getVersion();
+  } catch {
+    // The browser demo has no application version.
+  }
+});
+const showWhatsNew = () => window.dispatchEvent(new Event("show-whats-new"));
 const win = () => getCurrentWindow();
 /** Pinned: the window stays above the game (and every other window) until unpinned. */
 const pinned = ref(false);
@@ -34,7 +45,14 @@ async function close() {
 <template>
   <header class="titlebar" data-tauri-drag-region>
     <img :src="icon" alt="" class="icon" data-tauri-drag-region />
-    <span class="title" data-tauri-drag-region>LazyPoe2<span v-if="edition" class="edition"> - {{ edition }}</span></span>
+    <span class="title" data-tauri-drag-region>LazyPoe2<template v-if="edition || version"> - <button
+      type="button"
+      class="release"
+      :class="{ edition }"
+      :title="t('What\'s new')"
+      :aria-label="t('What\'s new')"
+      @click="showWhatsNew"
+    >{{ edition || version }}</button></template></span>
     <div class="buttons">
       <button
         class="help"
@@ -88,7 +106,13 @@ async function close() {
 </template>
 
 <style scoped>
-.edition { color: var(--accent); }
+button.release {
+  display: inline; width: auto; height: auto; padding: 0 0.15em; margin: 0 -0.15em;
+  font: inherit; letter-spacing: inherit; color: inherit; border-radius: 3px;
+}
+button.release.edition { color: var(--accent); }
+button.release:hover { background: var(--surface-high); }
+button.release:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 .titlebar {
   display: flex; align-items: center; gap: 0.5rem; height: 2.4rem; flex: none;
   padding-left: 0.7rem; background: var(--bg); border-bottom: 1px solid var(--line); user-select: none;

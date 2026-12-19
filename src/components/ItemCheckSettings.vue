@@ -4,7 +4,7 @@
 // (the same rules as clicking a tier in the overlay).
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getSettings, saveSettings, type FrameSpot, type ListingLook, type ScoreLevel, type Settings } from "../settings";
+import { applyChanges, getSettings, saveSettings, type Changes, type FrameSpot, type ListingLook, type ScoreLevel, type Settings } from "../settings";
 import { modData, readItem } from "../mod-data";
 import { frenchModText } from "../item/french";
 import { activeProfile, withProfile } from "../item/map-check";
@@ -57,27 +57,22 @@ const rows = computed(() => {
 });
 const ruled = computed(() => rules.value.rules.filter((r) => r.itemClass === scope.value).length);
 
+/** Shown at once, then saved. */
+async function save(changes: Changes<Settings>) {
+  if (settings.value) settings.value = applyChanges(settings.value, changes);
+  await saveSettings(changes);
+}
 async function saveRules(next: ItemRules) {
   if (!settings.value) return;
-  const fresh = { ...settings.value, mapCheck: withProfile(check.value, { ...profile.value, items: next }) };
-  settings.value = fresh;
-  await saveSettings(fresh);
+  await save({ mapCheck: { profiles: withProfile(check.value, { ...profile.value, items: next }).profiles } });
 }
 async function saveEnabled(enabled: boolean) {
-  if (!settings.value) return;
-  const fresh = { ...settings.value, itemCheck: { ...settings.value.itemCheck, enabled } };
-  settings.value = fresh;
-  await saveSettings(fresh);
+  await save({ itemCheck: { enabled } });
 }
 const setMode = (mode: RuleMode) => saveRules({ ...rules.value, mode });
-/** Gear score options: saved over the item check as it is now. */
+/** Gear score options. */
 async function saveScore(change: Partial<Settings["itemCheck"]>) {
-  if (!settings.value) return;
-  // From the settings as saved, not this panel's copy: another window may have changed them.
-  const saved = await getSettings();
-  const fresh = { ...saved, itemCheck: { ...saved.itemCheck, ...change } };
-  settings.value = fresh;
-  await saveSettings(fresh);
+  await save({ itemCheck: change });
 }
 /** The gear score is made for endgame items: while levelling, nearly everything looks bad. */
 const ENDGAME_WARNING = "⚠ An endgame feature: the scores are made for high-level items. While levelling, almost everything you find will show as \"Bad gear\", which doesn't mean it is: a low-level item has low tiers by nature and can be the best you can get. Turn the gear score off while levelling if it gets in your way.";
@@ -155,12 +150,8 @@ const slotName = (slot: string) => {
 };
 async function removeGear(slot: string | null) {
   if (!settings.value) return;
-  const saved = await getSettings();
-  const gear = { ...(saved.myGear ?? {}) };
-  if (slot) delete gear[slot];
-  const fresh = { ...saved, myGear: slot ? gear : {} };
-  settings.value = fresh;
-  await saveSettings(fresh);
+  const slots = slot ? [slot] : Object.keys((await getSettings()).myGear ?? {});
+  await save({ myGear: Object.fromEntries(slots.map((s) => [s, null])) });
 }
 const SPOTS: { id: FrameSpot; label: string }[] = [
   { id: "none", label: "Off" },
@@ -183,10 +174,7 @@ const rulesLabel = (rule: RuleRanges) =>
     ...(rule.score != null ? [t("{n} pts", { n: rule.score })] : []),
   ].join(" · ");
 const pick = async (index: number) => {
-  if (!settings.value) return;
-  const fresh = { ...settings.value, mapCheck: { ...check.value, active: index } };
-  settings.value = fresh;
-  await saveSettings(fresh);
+  await save({ mapCheck: { active: index } });
 };
 /** "Gloves, Helmets, Quivers…": where a modifier rolls, to tell same-text families apart. */
 const classesShort = (list: string[]) => (list.length > 3 ? `${list.slice(0, 3).join(", ")}… (${list.length})` : list.join(", "));

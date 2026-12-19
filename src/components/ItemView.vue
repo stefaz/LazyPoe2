@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import GameTerms from "./GameTerms.vue";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { modData, readItem } from "../mod-data";
-import { tradeRows } from "../item/trade";
+import { compareEffects, compareTotals, groupEffects } from "../item/compare-effects";
 import { gameName, itemModText, language, t } from "../i18n";
 import type { ItemSection } from "../settings";
 import { chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances } from "../item/chances";
@@ -124,23 +125,13 @@ const mine = computed(() => {
   const text = comparing.value ? props.myGear?.[comparing.value] : undefined;
   return text ? readItem(text) : null;
 });
+/** Passives the item allocates, its own or anointed, outside the modifiers. */
+const allocated = computed(() => [...(props.item.allocations ?? []), ...props.item.enchants.filter((l) => l.startsWith("Allocates "))]);
+const effectRows = computed(() => mine.value ? compareEffects(props.item, mine.value, modData) : []);
+const effectGroups = computed(() => groupEffects(effectRows.value));
 const mineScore = computed(() => (mine.value && score.value && props.rules ? itemScore(mine.value, modData, props.rules) : undefined));
 /** Weapon, defence and total values of both items, side by side (the price check's rows). */
-const compareRows = computed(() => {
-  if (!mine.value) return [];
-  const pick = (item: ParsedItem) =>
-    tradeRows(item, modData).rows.filter((r) => r.group === "weapon" || r.group === "defence" || r.group === "total");
-  const here = pick(props.item);
-  const theirs = pick(mine.value);
-  const ids = [...new Set([...here, ...theirs].map((r) => r.target.id))];
-  return ids.map((id) => {
-    const a = here.find((r) => r.target.id === id);
-    const b = theirs.find((r) => r.target.id === id);
-    const v = a?.value ?? 0;
-    const w = b?.value ?? 0;
-    return { id, label: (a ?? b)!.label, here: v, mine: w, diff: Math.round((v - w) * 10) / 10 };
-  });
-});
+const compareRows = computed(() => (mine.value ? compareTotals(props.item, mine.value, modData) : []));
 /** The compare shortcut: the first saved slot's comparison, or the notice that none is saved. */
 const noGearSaved = ref(false);
 watch(
@@ -724,6 +715,9 @@ onUnmounted(() => headObserver.disconnect());
         · {{ item.unidentifiedTier ? t("Unidentified (Tier {tier})", { tier: item.unidentifiedTier }) : t("Unidentified") }}</span
       >
     </p>
+    <div v-if="allocated.length" class="current">
+      <p v-for="allocation in allocated" :key="allocation" class="mod-lines">{{ allocation }}</p>
+    </div>
     <!-- One row for the verdict, the tier marks, "my gear" and the ticked currencies. -->
     <div v-if="showStatus" class="status">
       <span v-if="score" class="gear-score" :style="{ color: scoreVerdict?.color ?? 'var(--text-3)' }">
@@ -795,12 +789,20 @@ onUnmounted(() => headObserver.disconnect());
         <b>{{ score.total }}</b><b>{{ mineScore.total }}</b>
         <span class="diff" :class="{ up: score.total > mineScore.total, down: score.total < mineScore.total }">{{ signed(Math.round((score.total - mineScore.total) * 10) / 10) }}</span>
       </p>
-      <p v-for="r in compareRows" :key="r.id" class="compare-row">
-        <span class="label">{{ r.label }}</span>
+      <p v-for="r in compareRows" :key="r.id" class="compare-row" :class="{ part: r.part }">
+        <span class="label">{{ t(r.label) }}</span>
         <span>{{ r.here }}</span><span>{{ r.mine }}</span>
         <span class="diff" :class="{ up: r.diff > 0, down: r.diff < 0 }">{{ signed(r.diff) }}</span>
       </p>
-      <p v-if="!compareRows.length && !mineScore" class="effect">{{ t("Nothing to compare on these two items.") }}</p>
+      <section v-for="group in effectGroups" :key="group.kind" class="effect-group" :class="group.kind">
+        <h4>{{ t(group.title) }}</h4>
+        <p v-for="(r, i) in group.rows" :key="i" class="effect-line">
+          <span>{{ group.kind === 'added' ? '+ ' : group.kind === 'removed' ? '− ' : '' }}{{ r.line }}</span>
+          <span v-if="r.kind === 'changed'" class="effect-change"> — {{ r.diff }} {{ t("(was {value})", { value: r.mine }) }}</span>
+        </p>
+      </section>
+      <p v-if="effectRows.length" class="manual"><HintNote id="effects" :text="t('Changes show This item − Mine, not whether an effect is better. No character DPS or recovery is inferred.')" :subject="item" /></p>
+      <p v-if="!compareRows.length && !effectRows.length && !mineScore" class="effect">{{ t("Nothing to compare on these two items.") }}</p>
       <p class="manual"><HintNote id="manual" :text="t(MANUAL)" :subject="item" /></p>
     </div>
     <p v-if="dps && !hidden.includes('dps')" class="dps" :title="dpsTitle">
@@ -879,7 +881,7 @@ onUnmounted(() => headObserver.disconnect());
       <h3>{{ t("Unique modifiers") }}</h3>
       <ul class="current">
         <li v-for="(mod, i) in uniqueMods" :key="i" :class="{ implicit: mod.kind === 'implicit' }">
-          <span class="mod-lines"><span v-for="line in mod.lines" :key="line">{{ line.replace(/\s+[—-]\s+(Unscalable Value|Valeur non modifiable)$/i, "") }}</span></span>
+          <span class="mod-lines"><span v-for="line in mod.lines" :key="line"><GameTerms :text="line.replace(/\s+[—-]\s+(Unscalable Value|Valeur non modifiable)$/i, '')" /></span></span>
         </li>
       </ul>
     </div>
@@ -893,6 +895,7 @@ onUnmounted(() => headObserver.disconnect());
       <ul class="current">
         <template v-for="({ mod, index, tiers, removedBy, fracture }, i) in group.mods" :key="i">
         <li
+          tabindex="0"
           :class="[
             { hint: tiers, removable: removedBy, fractured: isFractured(mod), 'rule-click': rules && types[index], open: editing === index },
             modGrades[index] ? `g-${modGrades[index]}` : '',
@@ -919,7 +922,7 @@ onUnmounted(() => headObserver.disconnect());
           >
           <span class="mod-lines"
             ><span v-for="(line, j) in mod.lines" :key="line"
-              >{{ line }}<span v-if="j === 0 && isFractured(mod)" class="fractured-badge">◈ {{ t("Fractured") }}</span></span
+              ><GameTerms :text="line" /><span v-if="j === 0 && isFractured(mod)" class="fractured-badge">◈ {{ t("Fractured") }}</span></span
             ></span
           >
           <span v-if="score?.parts[index] != null" class="pts" :title="t('Gear score points of this tier')">{{ t("{n} pts", { n: score.parts[index]! }) }}</span>
@@ -948,6 +951,7 @@ onUnmounted(() => headObserver.disconnect());
         </button>
         <ul v-if="!collapsed.has(group.key)" class="possible">
           <li
+            tabindex="0"
             v-for="family in group.possible!"
             :key="family.type"
             :title="
@@ -1101,8 +1105,18 @@ onUnmounted(() => headObserver.disconnect());
 .compare p { margin: 0.1em 0; }
 .compare-head, .compare-row { display: grid; grid-template-columns: 1fr 4.5em 4.5em 4em; gap: 0.4em; align-items: baseline; }
 .compare-head { grid-template-columns: 1fr 1fr; color: var(--text-3); font-size: var(--fs-sm); }
-.compare-row span:not(.label), .compare-row b { text-align: right; }
-.compare .label { color: var(--text-2); }
+.compare-row span:not(.label), .compare-row b { text-align: right; overflow-wrap: anywhere; }
+/* The parts of a total (each resistance, each element's DPS): indented under it, quieter. */
+.compare-row.part { color: var(--text-3); }
+.compare-row.part .label { margin-left: 0.4em; padding-left: 0.8em; border-left: 1px solid var(--line); color: var(--text-3); }
+.effect-group { margin-top: 0.5em; border-top: 1px solid var(--line); padding-top: 0.3em; }
+.effect-group h4 { margin: 0 0 0.2em; font-size: 1em; }
+.effect-group.added { color: var(--good); }
+.effect-group.removed { color: var(--danger-text); }
+.effect-group.changed { color: var(--text-2); }
+.compare .effect-line { white-space: pre-line; overflow-wrap: break-word; margin: 0.25em 0; }
+.effect-change { color: var(--gold); }
+.compare .label { overflow-wrap: anywhere; color: var(--text-2); }
 .compare .diff { color: var(--text-3); }
 .compare .diff.up { color: var(--good); }
 .compare .diff.down { color: var(--danger-text); }

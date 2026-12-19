@@ -331,9 +331,11 @@ pub fn remember_overlay_position(app: AppHandle, window: WebviewWindow) -> Resul
     }
     let game = win::game_client_rect().ok_or("game window not found")?;
     let pos = window.outer_position().map_err(|e| e.to_string())?;
-    let mut current = settings::current(&app);
-    current.overlay.position = Some(settings::Offset { x: pos.x - game.left, y: pos.y - game.top });
-    settings::persist(&app, current)
+    settings::update(&app, |s| {
+        s.overlay.position = Some(settings::Offset { x: pos.x - game.left, y: pos.y - game.top });
+        Ok(())
+    })?;
+    Ok(())
 }
 
 /// A box to type in got the focus in the overlay (on: true): the overlay takes the keyboard,

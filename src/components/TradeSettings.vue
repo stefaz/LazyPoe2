@@ -32,9 +32,8 @@ function setAlways(kind: AlwaysTick, on: boolean) {
 
 async function update(change: Partial<Settings["trade"]>) {
   if (!settings.value) return;
-  const next: Settings = { ...settings.value, trade: { ...trade(), ...change } };
-  settings.value = next;
-  await saveSettings(next);
+  settings.value = { ...settings.value, trade: { ...trade(), ...change } };
+  await saveSettings({ trade: change });
 }
 
 /** From / to: kept in order (from T4 to T2 becomes T2 to T4). */

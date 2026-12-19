@@ -8,14 +8,48 @@
 
 use tauri::AppHandle;
 
-/// Opens a web page from the interface (the trade site, poe.ninja, GitHub…): only http(s).
+/// The pages each window may open (as the opener plugin's lists in capabilities/ would): the
+/// trade site, poe.ninja and the donation page from the overlay; GitHub and Discord too from the
+/// main window. Each is a whole site (ending with "/"), or one exact page.
+const OVERLAY_PAGES: &[&str] = &["https://paypal.me/", "https://www.pathofexile.com/", "https://poe.ninja/"];
+const MAIN_PAGES: &[&str] = &[
+    "https://github.com/andyanthoine/LazyPoe2",
+    "https://github.com/andyanthoine/LazyPoe2/",
+    "https://discord.gg/",
+    "https://paypal.me/",
+    "https://www.pathofexile.com/",
+    "https://poe.ninja/",
+];
+
+/// The pages a window may open: none from the labels.
+fn pages_for(window: &str) -> &'static [&'static str] {
+    match window {
+        "main" => MAIN_PAGES,
+        w if w == "overlay" || w.starts_with("overlay-") => OVERLAY_PAGES,
+        _ => &[],
+    }
+}
+
+/// Whether this page is one of these: a site's pages, or the exact page. Nothing that could be
+/// read as another address or as an option of the launcher (spaces, backslashes, controls).
+fn allowed(url: &str, pages: &[&str]) -> bool {
+    if url.chars().any(|c| c.is_whitespace() || c.is_control() || c == '\\') {
+        return false;
+    }
+    pages.iter().any(|page| if page.ends_with('/') { url.starts_with(page) } else { url == *page })
+}
+
+/// Opens a web page from the interface (the trade site, poe.ninja, GitHub…): only the pages its
+/// window may open (see `pages_for`).
 #[tauri::command]
-pub fn open_url(app: AppHandle, url: String) -> Result<(), String> {
-    if !(url.starts_with("https://") || url.starts_with("http://")) {
-        return Err("Only web pages can be opened.".into());
+pub fn open_url(app: AppHandle, window: tauri::Window, url: String) -> Result<(), String> {
+    if !allowed(&url, pages_for(window.label())) {
+        crate::log::line(format!("A page the {} window may not open was refused.", window.label()));
+        return Err("This page can't be opened from here.".into());
     }
     open(&app, &url)
 }
+
 
 /// Opens a web page or a file with the default app.
 #[cfg(windows)]
@@ -121,5 +155,28 @@ mod tests {
         // PATH keeps the desktop's own folders.
         let path = value("PATH").flatten().map(|p| p.to_string_lossy().into_owned());
         assert!(path.is_none_or(|p| !p.contains(".mount_LazyPoX")));
+    }
+}
+
+#[cfg(test)]
+mod page_tests {
+    use super::*;
+
+    #[test]
+    fn only_the_listed_pages_open() {
+        let main = pages_for("main");
+        let overlay = pages_for("overlay-2");
+        assert!(allowed("https://www.pathofexile.com/trade2/search/poe2/Standard?q=%7B%7D", overlay));
+        assert!(allowed("https://poe.ninja/poe2/economy", overlay));
+        assert!(allowed("https://github.com/andyanthoine/LazyPoe2", main));
+        assert!(allowed("https://github.com/andyanthoine/LazyPoe2/issues/new?template=bug_report.yml", main));
+        assert!(!allowed("https://github.com/andyanthoine/LazyPoe2", overlay));
+        assert!(!allowed("https://github.com/andyanthoine/LazyPoe2-fake/releases", main));
+        assert!(!allowed("https://poe.ninja.example.com/", overlay));
+        assert!(!allowed("http://poe.ninja/poe2", overlay));
+        assert!(!allowed("file:///etc/passwd", main));
+        assert!(!allowed("https://poe.ninja/ --help", overlay));
+        assert!(!allowed("https://poe.ninja/a\\b", overlay));
+        assert!(pages_for("labels").is_empty());
     }
 }

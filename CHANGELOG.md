@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.27
+
+- Compare with my gear: effects gained, lost and changed; detail of each resistance and of the elemental DPS.
+- Options: "Customize sections" chooses the sections shown; hidden ones keep working.
+- Allocated passives shown (Distorted Amulet, anointments); the Distorted Amulet's searched in the price check.
+- Definitions on elemental damage types; version in the title bar, opening the release notes.
+- Shortcuts no longer stop responding until a restart.
+- Settings saved field by field: two changes at once no longer overwrite each other.
+- Separate permissions for each window, and a content security policy.
+- Thank you to our contributor FreeBarbie for reviewing the code! Four points from this review are addressed in this version: shortcuts that could stop responding until a restart, settings that could overwrite each other, separate permissions for each window, and a content security policy.
+- A big thank you to KingDJoshy for contributing some Claude credits <3
+
+## 0.3.26
+
+- Price check: a new item's search replaces the running one (no `reading 'listings'` error, no previous item's prices).
+
 ## 0.3.25
 
 - Profile imports only add profiles, never a trade-site login (thanks @mschoenbein).

@@ -2,6 +2,7 @@
 // Price check in the overlay: the item as rows to tick (defences or DPS, totals, implicits,
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
 // search on the official trade site. LazyPoe2 sends no request to the trade site itself.
+import { latestSearch } from "../item/latest-search";
 import { listingItem, type ListingItem } from "../item/listing-item";
 import { gradeColourOf, hasScores, itemGrades, itemVerdict, listingLinePoints, listingScore, verdict, type ItemRules } from "../item/item-rules";
 import { tiersTooltip } from "../item/tiers-tooltip";
@@ -220,7 +221,8 @@ interface Listing {
   /** The listed item, from the same fetch answer. */
   item?: ListingItem;
 }
-const results = ref<{ id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string } | null>(null);
+type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string };
+const results = ref<SearchResults | null>(null);
 /** The user saved their trade-site login: Instant Buyout prices get a Travel to Hideout button. */
 const loggedIn = ref(false);
 invoke<boolean>("trade_login_status").then((v) => (loggedIn.value = v), () => {});
@@ -243,14 +245,7 @@ const priceError = ref("");
 /** The ticks changed since the prices were searched. */
 const stale = computed(() => !!results.value && results.value.query !== JSON.stringify(currentQuery()));
 
-
-/**
- * Bumped for each item and league: an answer to an older search (the previous item's, slower
- * than the new one) is dropped, never shown under the new item.
- */
-let generation = 0;
-
-async function fetchMore(mine = generation) {
+async function fetchMore() {
   const r = results.value;
   if (!r) return;
   const next = r.ids.slice(r.fetched, r.fetched + 10);
@@ -259,7 +254,8 @@ async function fetchMore(mine = generation) {
   loading.value = true;
   try {
     const raw = await invoke<any[]>("trade_fetch", { searchId: r.id, ids: next });
-    if (mine !== generation) return;
+    // Another item's search started meanwhile: this reply is no longer wanted.
+    if (results.value !== r) return;
     r.listings.push(
       ...raw.filter((x) => x && !isOwn(x.listing?.account?.name ?? "")).map((x) => ({
         id: x.id,
@@ -278,48 +274,38 @@ async function fetchMore(mine = generation) {
       })),
     );
   } catch (e) {
-    if (mine === generation) priceError.value = errorText(e);
+    if (results.value === r) priceError.value = errorText(e);
   } finally {
-    if (mine === generation) {
-      loading.value = false;
-      nextTick(() => emit("layout"));
-    }
+    if (results.value === r) loading.value = false;
+    nextTick(() => emit("layout"));
   }
 }
 
+/** Counts the searches: a newer one (another item) makes the replies of older ones obsolete. */
+const runSearch = latestSearch();
 async function searchPrices() {
-  if (loading.value) return;
-  const mine = generation;
   const query = currentQuery();
-  loading.value = true;
-  priceError.value = "";
-  try {
-    const r = await invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query });
-    if (mine !== generation) return;
-    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query) };
-    loading.value = false;
-    // The listings chosen in the options: 10 a request.
-    const wanted = opts.value.listings === 20 ? 20 : 10;
-    // Your own listings are left out: one more request when they took room (3 at most).
-    for (let i = 0; i < 3 && results.value.listings.length < wanted && results.value.fetched < results.value.ids.length && !priceError.value; i++) {
-      await fetchMore(mine);
-      if (mine !== generation) return;
-    }
-    results.value.listings.splice(wanted);
-  } catch (e) {
-    if (mine === generation) priceError.value = errorText(e);
-  } finally {
-    if (mine === generation) {
-      loading.value = false;
-      nextTick(() => emit("layout"));
-    }
-  }
+  await runSearch(
+    () => invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query }),
+    async (r) => {
+      results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query) };
+      // The reactive copy, the one results.value gives back: compared below.
+      const res = results.value;
+      // The listings chosen in the options: 10 a request.
+      const wanted = opts.value.listings === 20 ? 20 : 10;
+      // Your own listings are left out: one more request when they took room (3 at most).
+      for (let i = 0; i < 3 && results.value === res && res.listings.length < wanted && res.fetched < res.ids.length && !priceError.value; i++) {
+        await fetchMore();
+      }
+      res.listings.splice(wanted);
+    },
+    { loading: (value) => { loading.value = value; }, error: (error) => { priceError.value = error ? errorText(error) : ""; } },
+  );
+  nextTick(() => emit("layout"));
 }
 // Each new item, or league: its prices searched once, right away (two requests). A search still
-// running for the previous one is left to finish unseen.
+// running for the previous one is left to finish unseen (runSearch drops its replies).
 watch([found, () => props.league], () => {
-  generation++;
-  loading.value = false;
   results.value = null;
   opened.value = {};
   travelled.value = {};

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "What's new": once, the first time an updated version starts. The main window opens for it.
 // It lists the last 10 releases, the ones new since the last time marked as such.
-import { onMounted, ref } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 import { openUrl } from "../open";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -16,10 +16,10 @@ let version = "";
 
 const say = (text: Text) => (language.value === "fr" ? text.fr : text.en);
 
-/** Remembers this version as seen (from the settings saved now: the user may have changed some). */
+/** Remembers this version as seen. */
 async function markSeen() {
   const settings = await getSettings();
-  if (settings.lastSeenVersion !== version) await saveSettings({ ...settings, lastSeenVersion: version });
+  if (settings.lastSeenVersion !== version) await saveSettings({ lastSeenVersion: version });
 }
 
 async function close() {
@@ -27,7 +27,20 @@ async function close() {
   await markSeen();
 }
 
+async function openManually() {
+  try {
+    version = await getVersion();
+    const settings = await getSettings();
+    unseen.value = new Set(unseenNotes(settings.lastSeenVersion, version).map((n) => n.version));
+    notes.value = recentNotes(version);
+  } catch {
+    // Keep the options usable if release notes cannot be loaded.
+  }
+}
+
+onUnmounted(() => window.removeEventListener("show-whats-new", openManually));
 onMounted(async () => {
+  window.addEventListener("show-whats-new", openManually);
   try {
     version = await getVersion();
     const settings = await getSettings();

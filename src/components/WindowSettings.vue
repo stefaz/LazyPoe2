@@ -26,16 +26,12 @@ async function toggleAutostart() {
 
 async function setLanguage(e: Event) {
   if (!settings.value) return;
-  const next: Settings = { ...settings.value, language: (e.target as HTMLSelectElement).value as Settings["language"] };
-  await saveSettings(next);
-  settings.value = next;
+  settings.value = await saveSettings({ language: (e.target as HTMLSelectElement).value as Settings["language"] });
 }
 
 async function update(change: Partial<Settings["hotCorner"]>) {
   if (!settings.value) return;
-  const next: Settings = { ...settings.value, hotCorner: { ...settings.value.hotCorner, ...change } };
-  await saveSettings(next);
-  settings.value = next;
+  settings.value = await saveSettings({ hotCorner: change });
 }
 
 function setDelay(e: Event) {

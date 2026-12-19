@@ -187,8 +187,10 @@ pub fn import_apply(app: AppHandle, apply: bool) -> Result<(), String> {
     if !apply {
         return Ok(());
     }
-    let next = merged(&settings::current(&app), &backup)?;
-    settings::persist(&app, next)?;
+    settings::update(&app, |s| {
+        *s = merged(s, &backup)?;
+        Ok(())
+    })?;
     if let Some(id) = login_to_apply(&backup) {
         crate::trade_session::store(&app, Some(id.to_string()))?;
     }

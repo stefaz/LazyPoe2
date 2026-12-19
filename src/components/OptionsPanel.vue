@@ -45,6 +45,25 @@ const SECTIONS: Section[] = [
 ];
 
 const settings = ref<Settings | null>(null);
+const customizing = ref(false);
+// Compared by content: each save of any setting gives a new array, which must not clear the search.
+watch(() => (settings.value ? (settings.value.optionsHidden ?? []).join() : undefined), (_, before) => {
+  if (before === undefined) return; // The settings have just loaded: nothing changed.
+  query.value = "";
+  closeMenu();
+});
+/** Searching for a setting from the overlay: hidden sections are searched and shown too, for that search only. */
+const searchingHidden = ref(false);
+/** Ticked in "Customize sections". */
+const chosen = (id: string) => !settings.value?.optionsHidden?.includes(id);
+const visible = (id: string) => chosen(id) || searchingHidden.value || (id === "about" && !!props.startUnlock);
+async function setVisible(id: string, shown: boolean) {
+  query.value = "";
+  closeMenu();
+  const hidden = settings.value?.optionsHidden ?? [];
+  await save({ optionsHidden: shown ? hidden.filter((x) => x !== id) : [...new Set([...hidden, id])] });
+}
+
 
 /** The saved order, then the sections it doesn't name yet (added by a newer version). */
 const ordered = computed(() => {
@@ -59,11 +78,9 @@ function isCollapsed(id: string): boolean {
   return settings.value?.optionsCollapsed?.includes(id) ?? false;
 }
 
-/** Saved over the settings as they are now (another section may have just saved its own). */
-async function save(change: Partial<Pick<Settings, "optionsOrder" | "optionsCollapsed">>) {
-  const next = { ...(await getSettings()), ...change };
-  settings.value = next;
-  await saveSettings(next);
+async function save(change: Partial<Pick<Settings, "optionsOrder" | "optionsCollapsed" | "optionsHidden">>) {
+  if (settings.value) settings.value = { ...settings.value, ...change };
+  await saveSettings(change);
 }
 
 function toggle(id: string) {
@@ -139,6 +156,7 @@ const LINES = "label, li, p, h3, tr, summary, .row, option";
 const results = ref<Element[]>([]);
 const current = ref(0);
 watch(query, async (text) => {
+  if (text !== props.startSearch?.text) searchingHidden.value = false;
   for (const el of document.querySelectorAll(".search-hit")) el.classList.remove("search-hit");
   const q = fold(text.trim());
   document.querySelector(".search-current")?.classList.remove("search-current");
@@ -148,7 +166,7 @@ watch(query, async (text) => {
     return;
   }
   const hits = new Set<string>();
-  for (const sec of SECTIONS) {
+  for (const sec of SECTIONS.filter((s) => visible(s.id))) {
     const body = bodies.value[sec.id];
     if (fold(t(sec.title)).includes(q) || (body && fold(body.textContent ?? "").includes(q))) hits.add(sec.id);
   }
@@ -180,7 +198,7 @@ function goTo(index: number) {
   el.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 /** The sections found, in order: a click goes to the first line found in it. */
-const foundSections = computed(() => (found.value ? ordered.value.filter((s) => found.value!.has(s.id)) : []));
+const foundSections = computed(() => (found.value ? ordered.value.filter((s) => visible(s.id) && found.value!.has(s.id)) : []));
 function goToSection(id: string) {
   const body = bodies.value[id];
   const i = results.value.findIndex((el) => body?.parentElement?.contains(el));
@@ -206,6 +224,7 @@ async function startSearch(text: string) {
   for (let i = 0; i < 20; i++) {
     query.value = "";
     await nextTick();
+    searchingHidden.value = true;
     query.value = text;
     await new Promise((r) => setTimeout(r, 100));
     if (results.value.length || props.startSearch?.text !== text) return;
@@ -240,11 +259,30 @@ watch(
     <button v-for="s in foundSections" :key="s.id" @click="goToSection(s.id)">{{ t(s.title) }}</button>
   </div>
   </div>
+  <section class="customize option">
+    <p class="tip customize-help">{{ t("Choose which sections appear in Options.") }}</p>
+    <div class="customize-actions">
+      <button :aria-expanded="customizing" aria-controls="options-customization" @click="customizing = !customizing">
+        <span class="chevron" aria-hidden="true">{{ customizing ? "▾" : "▸" }}</span>{{ t("Customize sections") }}
+      </button>
+      <button @click="query = ''; save({ optionsHidden: [] })">{{ t("Show all sections") }}</button>
+    </div>
+    <div v-if="customizing" id="options-customization" class="option-body">
+      <p class="tip">{{ t("Check a section to show it; uncheck it to hide it. Hidden sections keep their settings, features and shortcuts active.") }}</p>
+      <p class="tip">{{ t("Use Show all sections to make every section visible again.") }}</p>
+      <div class="section-checks">
+        <label v-for="s in ordered" :key="s.id" class="check">
+          <input type="checkbox" :checked="chosen(s.id)" @change="setVisible(s.id, ($event.target as HTMLInputElement).checked)" />
+          <span>{{ t(s.title) }}</span>
+        </label>
+      </div>
+    </div>
+  </section>
   <LeagueSetting />
   <p v-if="!found" class="tip">{{ t("Click a title to collapse it; drag it, use its arrows or right-click it to move it.") }}</p>
   <div
     v-for="(s, i) in ordered"
-    v-show="!found || found.has(s.id)"
+    v-show="visible(s.id) && (!found || found.has(s.id))"
     :key="s.id"
     class="option"
     :class="{ collapsed: !open(s.id), over: over === s.id && dragged !== s.id, dragging: dragged === s.id }"
@@ -288,6 +326,19 @@ watch(
 </template>
 
 <style scoped>
+.customize { content-visibility: visible; contain-intrinsic-size: none; }
+.customize-help { padding: 0.6rem 0.7rem 0; margin-bottom: 0; }
+.customize-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.45rem 0.7rem; }
+.customize button {
+  background: var(--surface); color: var(--text-2); border: 1px solid var(--control); border-radius: 4px;
+  padding: 0.3rem 0.6rem; cursor: pointer; font: inherit; font-size: var(--fs-sm);
+}
+.customize button:hover { border-color: var(--gold); color: var(--gold); }
+.customize button:focus-visible, .check input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.section-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.4rem 1rem; }
+.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: var(--text-2); }
+.check input { margin: 0.25rem 0 0; accent-color: var(--gold); }
+.check:hover { color: var(--text); }
 .tip { color: var(--text-4); font-size: var(--fs-sm); margin: 0 0 0.8rem; }
 .search-bar { position: sticky; top: -1rem; z-index: 5; margin: 0 0 0.4rem; padding: 0.4rem 0 0.2rem; background: var(--bg); }
 .search-bar .found-sections { margin-bottom: 0.2rem; }

@@ -17,9 +17,7 @@ export function saveProfileRules(rules: ItemRules): Promise<Settings> {
   const run = queue.then(async () => {
     const fresh = await getSettings();
     const profile = activeProfile(fresh.mapCheck);
-    const next = { ...fresh, mapCheck: withProfile(fresh.mapCheck, { ...profile, items: rules }) };
-    await saveSettings(next);
-    return next;
+    return saveSettings({ mapCheck: { profiles: withProfile(fresh.mapCheck, { ...profile, items: rules }).profiles } });
   });
   queue = run.catch(() => undefined);
   return run;

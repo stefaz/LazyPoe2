@@ -199,6 +199,7 @@ export interface Settings {
   optionsOrder: string[];
   /** Option sections the user collapsed. */
   optionsCollapsed: string[];
+  optionsHidden?: string[];
   /** Looks for a new version on GitHub once a day. */
   checkUpdates: boolean;
   /** Last update check, in seconds since 1970. */
@@ -217,7 +218,36 @@ export type ShortcutId = keyof Settings["shortcuts"];
 export const NO_BINDING: Binding = { code: "", vk: 0, modifiers: [], label: "Not set" };
 
 export const getSettings = () => invoke<Settings>("get_settings");
-export const saveSettings = (settings: Settings) => invoke("save_settings", { settings });
+
+/** Only what changes: objects by field, lists whole, null to remove a key (or empty a setting). */
+export type Changes<T> = T extends readonly unknown[] ? T : T extends object ? { [K in keyof T]?: Changes<T[K]> | null } : T;
+
+/** Saves these settings over the ones as they are now (never a whole copy, which may be old); returns them all. */
+export const saveSettings = (changes: Changes<Settings>) => invoke<Settings>("save_settings", { changes });
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The settings with these changes, as the app saves them (merge_json in settings.rs): to show them at once. */
+export function applyChanges<T>(target: T, changes: Changes<NoInfer<T>>): T {
+  const out: Record<string, unknown> = isObject(target) ? { ...target } : {};
+  for (const [key, value] of Object.entries(changes as object)) {
+    if (value === null) delete out[key];
+    else if (value !== undefined) out[key] = isObject(value) ? applyChanges(out[key], value as Changes<unknown>) : value;
+  }
+  return out as T;
+}
+
+/** The changes that turn `before` into `after`. */
+export function changesBetween<T extends object>(before: T, after: T): Changes<T> {
+  const [a, b] = [before as Record<string, unknown>, after as Record<string, unknown>];
+  const out: Record<string, unknown> = {};
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const [x, y] = [a[key], b[key]];
+    if (JSON.stringify(x) === JSON.stringify(y)) continue;
+    out[key] = y === undefined ? null : isObject(x) && isObject(y) ? changesBetween(x, y) : y;
+  }
+  return out as Changes<T>;
+}
 
 const MOUSE_BUTTONS: Record<number, { code: string; vk: number; label: string }> = {
   0: { code: "MouseLeft", vk: 0x01, label: "Left click" },

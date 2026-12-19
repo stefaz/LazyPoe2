@@ -500,6 +500,8 @@ pub struct Settings {
     pub options_order: Vec<String>,
     /// Option sections the user collapsed.
     pub options_collapsed: Vec<String>,
+    /// Hidden options UI only; features and shortcuts remain active.
+    pub options_hidden: Vec<String>,
     /// Looks for a new version on GitHub once a day.
     pub check_updates: bool,
     /// Last update check, in seconds since 1970.
@@ -543,6 +545,7 @@ impl Default for Settings {
             chat_commands: false,
             options_order: Vec::new(),
             options_collapsed: Vec::new(),
+            options_hidden: Vec::new(),
             check_updates: true,
             last_update_check: 0,
             supporter: None,
@@ -555,7 +558,69 @@ impl Default for Settings {
 /// The settings in memory: None until first read. The windows are created (and can ask for the
 /// settings) before the app's setup runs, so whoever reads them first loads them from the file:
 /// never the defaults, which a save would then write over the user's settings.
-pub struct SettingsState(pub Mutex<Option<Settings>>);
+pub struct SettingsState {
+    /// Held only to read or replace the copy: the keyboard and mouse hooks read it at each key.
+    current: Mutex<Option<Settings>>,
+    /// One change at a time, from reading the settings to their file written and the copy replaced.
+    saving: Mutex<()>,
+}
+
+impl SettingsState {
+    fn get(&self, load: impl FnOnce() -> Settings) -> Settings {
+        self.current.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(load).clone()
+    }
+
+    /// Changes the settings as they are now. Nothing changes when `change` or `write` fails.
+    /// `saved` is called before the next change starts, so the windows hear of them in order.
+    fn update(
+        &self, load: impl FnOnce() -> Settings, change: impl FnOnce(&mut Settings) -> Result<(), String>,
+        write: impl FnOnce(&Settings) -> Result<(), String>, saved: impl FnOnce(&Settings),
+    ) -> Result<Settings, String> {
+        let _saving = self.saving.lock().unwrap_or_else(|e| e.into_inner());
+        let mut next = self.get(load);
+        change(&mut next)?;
+        write(&next)?;
+        *self.current.lock().unwrap_or_else(|e| e.into_inner()) = Some(next.clone());
+        saved(&next);
+        Ok(next)
+    }
+}
+
+/// Applies changes sent by a window (a JSON merge patch, RFC 7396): objects are merged field by
+/// field, lists replaced whole, and null removes a key (a setting then takes its empty value).
+/// Same rules as applyChanges in src/settings.ts.
+fn merge_json(target: &mut serde_json::Value, changes: serde_json::Value) {
+    let serde_json::Value::Object(changes) = changes else {
+        *target = changes;
+        return;
+    };
+    if !target.is_object() {
+        *target = serde_json::json!({});
+    }
+    let Some(fields) = target.as_object_mut() else { return };
+    for (key, value) in changes {
+        if value.is_null() {
+            fields.remove(&key);
+        } else {
+            merge_json(fields.entry(key).or_insert(serde_json::Value::Null), value);
+        }
+    }
+}
+
+fn apply_changes(settings: &mut Settings, changes: serde_json::Value) -> Result<(), String> {
+    if !changes.is_object() {
+        return Err("no changed settings given".into());
+    }
+    let mut value = serde_json::to_value(&*settings).map_err(|e| e.to_string())?;
+    merge_json(&mut value, changes);
+    let mut next: Settings = serde_json::from_value(value).map_err(|e| e.to_string())?;
+    // The version seen in "What's new" is never forgotten.
+    if next.last_seen_version.is_empty() {
+        next.last_seen_version = std::mem::take(&mut settings.last_seen_version);
+    }
+    *settings = next;
+    Ok(())
+}
 
 fn settings_path(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|dir| dir.join("settings.json"))
@@ -669,9 +734,7 @@ pub fn load(app: &AppHandle) -> Settings {
 }
 
 pub fn current(app: &AppHandle) -> Settings {
-    let state = app.state::<SettingsState>();
-    let mut settings = state.0.lock().unwrap();
-    settings.get_or_insert_with(|| load(app)).clone()
+    app.state::<SettingsState>().get(|| load(app))
 }
 
 #[tauri::command]
@@ -679,26 +742,31 @@ pub fn get_settings(app: AppHandle) -> Settings {
     current(&app)
 }
 
+/// Saves the settings a window changed (only those, see `merge_json`); returns them all.
 #[tauri::command]
-pub fn save_settings(app: AppHandle, mut settings: Settings) -> Result<(), String> {
-    // A window may save a copy read before "What's new" was closed: keep the version seen.
-    if settings.last_seen_version.is_empty() {
-        settings.last_seen_version = current(&app).last_seen_version;
-    }
-    persist(&app, settings)
+pub fn save_settings(app: AppHandle, changes: serde_json::Value) -> Result<Settings, String> {
+    update(&app, |settings| apply_changes(settings, changes))
 }
 
-/// Saves settings to disk, updates the in-memory copy and notifies the windows.
-pub fn persist(app: &AppHandle, settings: Settings) -> Result<(), String> {
-    let result = write_settings(app, settings);
+/// Changes the settings as they are now: saved to disk, then the in-memory copy updated and the
+/// windows told. The only way to change them, so that no change undoes another.
+pub fn update(app: &AppHandle, change: impl FnOnce(&mut Settings) -> Result<(), String>) -> Result<Settings, String> {
+    let result = app.state::<SettingsState>().update(
+        || load(app),
+        change,
+        |settings| write_settings(&settings_path(app).ok_or("no config folder")?, settings),
+        |settings| {
+            let _ = app.emit("settings-changed", settings);
+        },
+    );
     match &result {
-        Ok(()) if !SAVED_ONCE.swap(true, std::sync::atomic::Ordering::Relaxed) => log::line("Settings saved."),
-        Ok(()) => {}
+        Ok(_) if !SAVED_ONCE.swap(true, std::sync::atomic::Ordering::Relaxed) => log::line("Settings saved."),
+        Ok(_) => {}
         Err(e) => log::line(format!("Settings NOT saved: {e}")),
     }
     if crate::debug::on() {
         match &result {
-            Ok(()) => crate::debug::line("[settings] saved"),
+            Ok(_) => crate::debug::line("[settings] saved"),
             Err(e) => crate::debug::line(format!("[settings] NOT saved: {e}")),
         }
     }
@@ -708,28 +776,24 @@ pub fn persist(app: &AppHandle, settings: Settings) -> Result<(), String> {
 /// First save of this run already logged (the next ones aren't, only failures).
 static SAVED_ONCE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-fn write_settings(app: &AppHandle, settings: Settings) -> Result<(), String> {
-    let path = settings_path(app).ok_or("no config folder")?;
+fn write_settings(path: &Path, settings: &Settings) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
-    let json = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
+    let json = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
     // Write then rename, so a crash mid-write never leaves a truncated settings file.
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, json).map_err(|e| e.to_string())?;
     // An antivirus scanning the new file can hold it a moment: try the rename again.
-    let mut renamed = fs::rename(&tmp, &path);
+    let mut renamed = fs::rename(&tmp, path);
     for _ in 0..10 {
         if renamed.is_ok() {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
-        renamed = fs::rename(&tmp, &path);
+        renamed = fs::rename(&tmp, path);
     }
-    renamed.map_err(|e| e.to_string())?;
-    *app.state::<SettingsState>().0.lock().unwrap() = Some(settings.clone());
-    let _ = app.emit("settings-changed", settings);
-    Ok(())
+    renamed.map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -817,5 +881,127 @@ mod tests {
         let s = read_settings(&file).unwrap();
         assert_eq!(s.overlay.scale, 1.2);
         let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod update_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn folder(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("lazypoe2-update-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        dir
+    }
+
+    fn save(state: &SettingsState, path: &Path, changes: serde_json::Value) -> Result<Settings, String> {
+        state.update(Settings::default, |s| apply_changes(s, changes), |s| write_settings(path, s), |_| {})
+    }
+
+    #[test]
+    fn changes_to_different_fields_are_all_kept() {
+        let dir = folder("fields");
+        let path = dir.join("settings.json");
+        let state = SettingsState::default();
+        save(&state, &path, json!({"language": "fr"})).unwrap();
+        save(&state, &path, json!({"overlay": {"scale": 1.5}})).unwrap();
+        save(&state, &path, json!({"overlay": {"opacity": 0.5}})).unwrap();
+        for s in [state.get(|| panic!("already loaded")), read_settings(&path).unwrap()] {
+            assert_eq!((s.language.as_str(), s.overlay.scale, s.overlay.opacity), ("fr", 1.5, 0.5));
+            assert_eq!(s.overlay.two_columns, Settings::default().overlay.two_columns);
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn simultaneous_changes_are_all_kept() {
+        let dir = folder("threads");
+        let path = dir.join("settings.json");
+        let state = SettingsState::default();
+        std::thread::scope(|scope| {
+            for n in 0..8 {
+                let (state, path) = (&state, &path);
+                scope.spawn(move || {
+                    for i in 0..5 {
+                        save(state, path, json!({"myGear": {format!("slot {n}.{i}"): "item"}})).unwrap();
+                    }
+                });
+            }
+        });
+        assert_eq!(state.get(Settings::default).my_gear.len(), 40);
+        assert_eq!(read_settings(&path).unwrap().my_gear.len(), 40);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn null_removes_and_lists_are_replaced() {
+        let mut s = Settings { last_seen_version: "0.3.26".into(), ..Default::default() };
+        apply_changes(&mut s, json!({
+            "myGear": {"Gloves": "a", "Ring 1": "b"}, "overlay": {"position": {"x": 1, "y": 2}}, "optionsHidden": ["maps", "chat"],
+            "itemCheck": {"levels": [{"min": null, "max": 10, "label": "Low", "color": "", "listing": ""}]},
+        })).unwrap();
+        assert!(s.overlay.position.is_some());
+        assert_eq!((s.item_check.levels.len(), s.item_check.levels[0].min, s.item_check.levels[0].max), (1, None, Some(10.0)));
+        apply_changes(&mut s, json!({"myGear": {"Gloves": null}, "overlay": {"position": null}, "optionsHidden": ["about"], "lastSeenVersion": ""})).unwrap();
+        assert_eq!(s.my_gear.keys().collect::<Vec<_>>(), ["Ring 1"]);
+        assert!(s.overlay.position.is_none());
+        assert_eq!(s.options_hidden, ["about"]);
+        assert_eq!(s.last_seen_version, "0.3.26");
+        apply_changes(&mut s, json!({"optionsHidden": []})).unwrap();
+        assert!(s.options_hidden.is_empty());
+    }
+
+    #[test]
+    fn no_change_leaves_the_settings_as_they_are() {
+        let mut s = Settings::default();
+        let before = serde_json::to_value(&s).unwrap();
+        apply_changes(&mut s, json!({})).unwrap();
+        assert_eq!(serde_json::to_value(&s).unwrap(), before);
+        assert!(apply_changes(&mut s, json!(["not", "fields"])).is_err());
+        assert!(apply_changes(&mut s, json!({"overlay": {"scale": "wide"}})).is_err());
+        assert_eq!(serde_json::to_value(&s).unwrap(), before);
+    }
+
+    #[test]
+    fn a_failed_write_keeps_the_old_settings() {
+        let dir = folder("failure");
+        let path = dir.join("settings.json");
+        let state = SettingsState::default();
+        save(&state, &path, json!({"language": "fr"})).unwrap();
+        // A folder in place of the temporary file: the new settings can't be written.
+        fs::create_dir(path.with_extension("json.tmp")).unwrap();
+        let failed = state.update(Settings::default, |s| apply_changes(s, json!({"language": "en"})), |s| write_settings(&path, s), |_| panic!("told as saved"));
+        assert!(failed.is_err());
+        assert_eq!(state.get(Settings::default).language, "fr");
+        assert_eq!(read_settings(&path).unwrap().language, "fr");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// The hooks read the settings at each key: never while waiting for the disk or the windows.
+    #[test]
+    fn settings_can_be_read_while_they_are_saved() {
+        let state = SettingsState::default();
+        let readable = || assert!(state.current.try_lock().is_ok());
+        state.update(Settings::default, |_| { readable(); Ok(()) }, |_| { readable(); Ok(()) }, |_| readable()).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod options_visibility_tests {
+    use super::Settings;
+
+    #[test]
+    fn visibility_defaults_and_round_trip_preserve_features() {
+        let mut settings: Settings = serde_json::from_str("{}").unwrap();
+        assert!(settings.options_hidden.is_empty());
+        let shortcuts = serde_json::to_value(&settings.shortcuts).unwrap();
+        settings.options_hidden = ["shortcuts", "chat", "window", "overlay", "currencies", "prices", "trade", "profiles", "items", "maps", "experimental", "backup", "about"].iter().map(|id| (*id).into()).collect();
+        let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+        assert_eq!(restored.options_hidden, settings.options_hidden);
+        assert_eq!(serde_json::to_value(&restored.shortcuts).unwrap(), shortcuts);
+        settings.options_hidden.clear();
+        let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+        assert!(restored.options_hidden.is_empty());
     }
 }

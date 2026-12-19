@@ -7,7 +7,7 @@
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
@@ -120,15 +120,10 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut) {
     }
 }
 
-/// A shortcut another app holds is tried again this long after it failed (not at every loop).
-const RETRY_FAILED: Duration = Duration::from_secs(2);
-
 /// Keeps the registered keyboard shortcuts in sync with focus and settings.
 pub fn sync_keyboard_shortcuts(app: AppHandle) {
     let mut last_front = String::new();
-    let mut failed: Vec<(Shortcut, std::time::Instant)> = Vec::new();
-    // Failures already in the log: written once, not at every retry.
-    let mut reported: Vec<Shortcut> = Vec::new();
+    let mut attempts = Attempts::default();
     loop {
         if debug::on() {
             let front = front_window(&app);
@@ -150,47 +145,40 @@ pub fn sync_keyboard_shortcuts(app: AppHandle) {
                 desired.push((s, action));
             }
         }
-        // A copy of the list: the lock isn't held while shortcuts are (un)registered. The plugin
+        // The lock isn't held while shortcuts are (un)registered (see `reconcile`): the plugin
         // waits for the main thread there (and on Linux for its X11 thread), which may be
         // handing a key press to `on_shortcut`, which needs the lock: the app would freeze.
-        let registered = app.state::<Registered>().0.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        failed.retain(|(s, at)| at.elapsed() < RETRY_FAILED && desired.iter().any(|(d, _)| d == s));
-        reported.retain(|s| desired.iter().any(|(d, _)| d == s));
-        if registered != desired {
+        let state = app.state::<Registered>();
+        if attempts.due(&desired, &state.0, Instant::now()) {
             let shortcuts = app.global_shortcut();
-            for (shortcut, action) in &registered {
-                if !desired.iter().any(|(s, _)| s == shortcut) {
-                    let _ = shortcuts.unregister(*shortcut);
-                    debug::line(format!("[keys] freed {shortcut} ({action:?}): other apps get this key again"));
-                }
-            }
-            let mut now: Vec<(Shortcut, Action)> = Vec::new();
-            for &(shortcut, action) in &desired {
-                if registered.iter().any(|(s, _)| *s == shortcut) {
-                    now.push((shortcut, action)); // Already held: only its action may change.
-                } else if failed.iter().any(|(s, _)| *s == shortcut) {
-                    // Failed a moment ago: tried again later.
-                } else {
-                    match shortcuts.register(shortcut) {
-                        Ok(()) => {
-                            debug::line(format!(
-                                "[keys] reserved {shortcut} ({action:?}): other apps don't get this key while it is reserved ({})",
-                                reserve_reason(&app, action)
-                            ));
-                            now.push((shortcut, action));
-                        }
-                        Err(e) => {
-                            if !reported.contains(&shortcut) {
-                                reported.push(shortcut);
-                                crate::log::line(format!("[hotkeys] cannot register {action:?}: {e}"));
-                            }
-                            debug::line(format!("[keys] CANNOT reserve {shortcut} ({action:?}): {e} (another app may hold this key)"));
-                            failed.push((shortcut, std::time::Instant::now()));
-                        }
+            reconcile(
+                &state.0,
+                &desired,
+                |shortcut, action| {
+                    let freed = shortcuts.unregister(shortcut).is_ok();
+                    if freed {
+                        debug::line(format!("[keys] freed {shortcut} ({action:?}): other apps get this key again"));
                     }
-                }
-            }
-            *app.state::<Registered>().0.lock().unwrap_or_else(|e| e.into_inner()) = now;
+                    freed
+                },
+                |shortcut, action| match shortcuts.register(shortcut) {
+                    Ok(()) => {
+                        attempts.succeeded(shortcut);
+                        debug::line(format!(
+                            "[keys] reserved {shortcut} ({action:?}): other apps don't get this key while it is reserved ({})",
+                            reserve_reason(&app, action)
+                        ));
+                        true
+                    }
+                    Err(e) => {
+                        if attempts.first_failure(shortcut, e.to_string()) {
+                            crate::log::line(format!("[hotkeys] cannot register {action:?}: {e}"));
+                            debug::line(format!("[keys] CANNOT reserve {shortcut} ({action:?}): {e} (another app may hold this key)"));
+                        }
+                        false
+                    }
+                },
+            );
         }
         std::thread::sleep(Duration::from_millis(100));
     }
@@ -198,7 +186,7 @@ pub fn sync_keyboard_shortcuts(app: AppHandle) {
 
 // ---- Mouse buttons -------------------------------------------------------
 
-/// Button-up message to swallow after a swallowed button-down (0 = none).
+/// One pending physical release bit per captured mouse button (Linux: 1 while one is held).
 static SWALLOW_UP: AtomicU32 = AtomicU32::new(0);
 
 /// True while a mouse button bound to a shortcut is held. Windows doesn't see a swallowed
@@ -208,9 +196,7 @@ pub fn action_button_held() -> bool {
 }
 
 fn modifiers_match(binding: &Binding) -> bool {
-    binding.has("Ctrl") == is_key_down(vk::CONTROL)
-        && binding.has("Alt") == is_key_down(vk::MENU)
-        && binding.has("Shift") == is_key_down(vk::SHIFT)
+    matches_modifiers(binding, is_key_down(vk::CONTROL), is_key_down(vk::MENU), is_key_down(vk::SHIFT))
 }
 
 #[cfg(windows)]
@@ -226,12 +212,12 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
         let info = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
         let msg = wparam.0 as u32;
         let x_button = || if (info.mouseData >> 16) & 0xFFFF == 1 { "MouseBack" } else { "MouseForward" };
-        let (button, up_msg) = match msg {
-            WM_LBUTTONDOWN => (Some("MouseLeft"), WM_LBUTTONUP),
-            WM_RBUTTONDOWN => (Some("MouseRight"), WM_RBUTTONUP),
-            WM_MBUTTONDOWN => (Some("MouseMiddle"), WM_MBUTTONUP),
-            WM_XBUTTONDOWN => (Some(x_button()), WM_XBUTTONUP),
-            _ => (None, 0),
+        let button = match msg {
+            WM_LBUTTONDOWN => Some("MouseLeft"),
+            WM_RBUTTONDOWN => Some("MouseRight"),
+            WM_MBUTTONDOWN => Some("MouseMiddle"),
+            WM_XBUTTONDOWN => Some(x_button()),
+            _ => None,
         };
         let injected = info.flags & LLMHF_INJECTED != 0;
         if !injected {
@@ -242,14 +228,20 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
                     .map(|(_, a)| a);
                 if let Some(action) = action {
                     debug::line(format!("[keys] mouse button {button} -> {action:?} (the click is kept from other apps)"));
-                    SWALLOW_UP.store(up_msg, Ordering::SeqCst);
+                    SWALLOW_UP.fetch_or(mouse_bit(button), Ordering::SeqCst);
                     let app = app.clone();
                     std::thread::spawn(move || run_action(&app, action));
                     return LRESULT(1);
                 }
-            } else if msg != 0 && SWALLOW_UP.load(Ordering::SeqCst) == msg {
-                SWALLOW_UP.store(0, Ordering::SeqCst);
-                return LRESULT(1);
+            } else {
+                let button = match msg {
+                    WM_LBUTTONUP => "MouseLeft", WM_RBUTTONUP => "MouseRight",
+                    WM_MBUTTONUP => "MouseMiddle", WM_XBUTTONUP => x_button(), _ => "",
+                };
+                let bit = mouse_bit(button);
+                if SWALLOW_UP.fetch_and(!bit, Ordering::SeqCst) & bit != 0 {
+                    return LRESULT(1);
+                }
             }
         }
     }
@@ -262,7 +254,7 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
 /// One press opens the window once (holding the key doesn't repeat it).
 pub fn watch_show_window_key(app: AppHandle) {
     let mut bindings: Vec<Binding> = Vec::new();
-    let mut refreshed = std::time::Instant::now() - Duration::from_secs(1);
+    let mut refreshed = Instant::now() - Duration::from_secs(1);
     let mut was_down = false;
     loop {
         std::thread::sleep(Duration::from_millis(20));
@@ -273,7 +265,7 @@ pub fn watch_show_window_key(app: AppHandle) {
                 .into_iter()
                 .filter(|b| b.is_set() && !b.is_mouse())
                 .collect();
-            refreshed = std::time::Instant::now();
+            refreshed = Instant::now();
         }
         // Down: one of the keys (main or alternate) with its modifiers.
         let pressed = bindings.iter().find(|b| is_key_down(b.vk as u16) && modifiers_match(b));
@@ -332,7 +324,8 @@ static RELEASED_BY_COPY: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 
 static KEYBOARD_HOOK: AtomicBool = AtomicBool::new(false);
 /// Shortcut keys still held after their action: their key repeats are kept from the game until
 /// they're released (Ctrl let go first, the repeats of D would move the character).
-/// Windows only for now (the keyboard hook keeps them); on Linux nothing reads it yet.
+/// Windows only for now (the keyboard hook keeps them).
+#[cfg(windows)]
 static SWALLOW_REPEATS: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
 
 /// Linux: the physical keyboard's releases are seen from now on (x11.rs, raw key events).
@@ -370,6 +363,22 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
     if code >= 0 && matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN) {
         // SAFETY: for WH_KEYBOARD_LL, lparam points to a KBDLLHOOKSTRUCT.
         let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+        if info.flags.0 & LLKHF_INJECTED.0 == 0 {
+            let slot = &SWALLOW_REPEATS[(info.vkCode & 0xFF) as usize];
+            if let Some(app) = HOOK_APP.get() {
+                let matched = active_bindings(app).iter().any(|(binding, _)| {
+                    binding.vk == info.vkCode && !binding.is_mouse() && modifiers_match(binding)
+                        && to_shortcut(binding).is_some_and(|shortcut| {
+                            app.state::<Registered>().0.lock().unwrap().iter().any(|(s, _)| *s == shortcut)
+                        })
+                });
+                // The first down still reaches RegisterHotKey. Only subsequent physical
+                // downs are swallowed, independently of modifier release and copy timing.
+                if arm_press(slot, matched) {
+                    return unsafe { CallNextHookEx(None, code, wparam, lparam) };
+                }
+            }
+        }
         if info.flags.0 & LLKHF_INJECTED.0 == 0 && SWALLOW_REPEATS[(info.vkCode & 0xFF) as usize].load(Ordering::SeqCst) {
             // A repeat of a shortcut key still held: kept from the game (nothing is sent).
             return LRESULT(1);
@@ -390,13 +399,6 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
 /// A new copy: forget the keys released by the last one.
 pub fn forget_released_keys() {
     RELEASED_BY_COPY.iter().for_each(|k| k.store(false, Ordering::SeqCst));
-}
-
-/// The user still holds this shortcut key: its repeats go nowhere until they release it.
-pub fn swallow_repeats(vk: u16) {
-    if KEYBOARD_HOOK.load(Ordering::SeqCst) {
-        SWALLOW_REPEATS[(vk & 0xFF) as usize].store(true, Ordering::SeqCst);
-    }
 }
 
 /// The item copy released this key while the user held it.
@@ -487,4 +489,236 @@ fn sync_mouse_grabs(active: &[(Binding, Action)]) {
         }
     }
     crate::win::set_mouse_grabs(grabs);
+}
+
+#[cfg(any(windows, test))]
+fn mouse_bit(button: &str) -> u32 {
+    match button {
+        "MouseLeft" => 1, "MouseRight" => 2, "MouseMiddle" => 4,
+        "MouseBack" => 8, "MouseForward" => 16, _ => 0,
+    }
+}
+
+/// Arming happens only in the physical down hook, never in a delayed action worker.
+#[cfg(any(windows, test))]
+fn arm_press(slot: &AtomicBool, matched: bool) -> bool {
+    matched && !slot.swap(true, Ordering::SeqCst)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn physical_press_owns_repeats_until_release() {
+        for vk in [0x44, 0x56, 0x70] {
+            let keys: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
+            let key = &keys[vk];
+            assert!(arm_press(key, true)); // Ctrl/Alt/Shift + configured key
+            assert!(!arm_press(key, false)); // modifier released first
+            assert!(key.load(Ordering::SeqCst)); // repeat remains swallowed
+            key.store(false, Ordering::SeqCst); // physical up, even after focus changes
+            assert!(!arm_press(key, false)); // ordinary next press must pass
+            assert!(!key.load(Ordering::SeqCst));
+            assert!(arm_press(key, true)); // rapid second shortcut press
+            assert!(!arm_press(key, true)); // held repeat never starts another action
+        }
+    }
+
+    #[test]
+    fn independent_primary_and_alternate_keys() {
+        let primary = AtomicBool::new(false);
+        let alternate = AtomicBool::new(false);
+        assert!(arm_press(&primary, true));
+        assert!(arm_press(&alternate, true));
+        primary.store(false, Ordering::SeqCst);
+        assert!(alternate.load(Ordering::SeqCst));
+        assert!(!arm_press(&primary, false));
+    }
+
+    #[test]
+    fn mouse_releases_are_independent_including_x_buttons() {
+        let pending = AtomicU32::new(0);
+        for button in ["MouseLeft", "MouseRight", "MouseMiddle", "MouseBack", "MouseForward"] {
+            pending.fetch_or(mouse_bit(button), Ordering::SeqCst);
+        }
+        for button in ["MouseForward", "MouseLeft", "MouseBack", "MouseMiddle", "MouseRight"] {
+            let bit = mouse_bit(button);
+            assert_ne!(pending.fetch_and(!bit, Ordering::SeqCst) & bit, 0);
+            assert_eq!(pending.fetch_and(!bit, Ordering::SeqCst) & bit, 0);
+        }
+        assert_eq!(pending.load(Ordering::SeqCst), 0);
+        assert_eq!(mouse_bit("ordinary"), 0);
+    }
+}
+
+/// How long before the system is asked again for a key it refused (another app holds it).
+const RETRY: Duration = Duration::from_secs(5);
+
+/// When the reservations were last tried, and the refusals already written to the log.
+struct Attempts<K, A> {
+    last: Option<(Instant, Vec<(K, A)>)>,
+    failures: Vec<(K, String)>,
+}
+
+impl<K, A> Default for Attempts<K, A> {
+    fn default() -> Self {
+        Self { last: None, failures: Vec::new() }
+    }
+}
+
+impl<K: Copy + PartialEq, A: Copy + PartialEq> Attempts<K, A> {
+    /// True when the wanted shortcuts changed, or when some are still refused and it's time to try again.
+    fn due(&mut self, desired: &[(K, A)], registered: &Mutex<Vec<(K, A)>>, now: Instant) -> bool {
+        let due = match &self.last {
+            Some((_, wanted)) if wanted != desired => true,
+            Some((at, _)) if now.duration_since(*at) < RETRY => false,
+            _ => {
+                let registered = registered.lock().unwrap();
+                registered.len() != desired.len() || desired.iter().any(|d| !registered.contains(d))
+            }
+        };
+        if due {
+            self.last = Some((now, desired.to_vec()));
+        }
+        due
+    }
+
+    /// True the first time this key is refused for this reason (until it works again).
+    fn first_failure(&mut self, key: K, error: String) -> bool {
+        if self.failures.iter().any(|(k, e)| *k == key && *e == error) {
+            return false;
+        }
+        self.failures.retain(|(k, _)| *k != key);
+        self.failures.push((key, error));
+        true
+    }
+
+    fn succeeded(&mut self, key: K) {
+        self.failures.retain(|(k, _)| *k != key);
+    }
+}
+
+/// Keep unchanged reservations and retain only successful registrations. The lock is never held
+/// during a registration (it waits for the main thread, and the keyboard hook needs the lock).
+/// Only the sync thread changes the list. A key is listed before it is asked for, so the hook
+/// catches its repeats from the very first press; it is taken off the list if refused.
+fn reconcile<K: Copy + PartialEq, A: Copy>(
+    registered: &Mutex<Vec<(K, A)>>, desired: &[(K, A)],
+    mut unregister: impl FnMut(K, A) -> bool, mut register: impl FnMut(K, A) -> bool,
+) {
+    let before = registered.lock().unwrap().clone();
+    for (key, action) in before {
+        if !desired.iter().any(|(k, _)| *k == key) && unregister(key, action) {
+            registered.lock().unwrap().retain(|(k, _)| *k != key);
+        }
+    }
+    for &(key, action) in desired {
+        {
+            let mut list = registered.lock().unwrap();
+            if let Some((_, old_action)) = list.iter_mut().find(|(k, _)| *k == key) {
+                *old_action = action;
+                continue;
+            }
+            list.push((key, action));
+        }
+        if !register(key, action) {
+            registered.lock().unwrap().retain(|(k, _)| *k != key);
+        }
+    }
+}
+
+#[cfg(test)]
+mod registration_tests {
+    use super::*;
+
+    #[test]
+    fn changing_alternative_keeps_primary_reserved_and_retries_failures() {
+        let registered = Mutex::new(vec![(1, 10), (2, 20)]);
+        let mut freed = Vec::new();
+        let mut added = Vec::new();
+        reconcile(&registered, &[(1, 11), (3, 30)],
+            |key, _| { freed.push(key); true },
+            |key, _| {
+                // Not locked meanwhile, and already known to the keyboard hook.
+                assert!(registered.try_lock().unwrap().contains(&(3, 30)));
+                added.push(key);
+                false
+            });
+        assert_eq!(freed, vec![2]); // primary must never have a capture gap
+        assert_eq!(added, vec![3]);
+        assert_eq!(*registered.lock().unwrap(), vec![(1, 11)]); // failed registration is not active
+        reconcile(&registered, &[(1, 11), (3, 30)], |_, _| panic!("unchanged key freed"), |_, _| true);
+        assert_eq!(*registered.lock().unwrap(), vec![(1, 11), (3, 30)]);
+        reconcile(&registered, &[], |_, _| true, |_, _| panic!("registered outside focus"));
+        assert!(registered.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_refused_key_is_retried_slowly_and_logged_once() {
+        let registered = Mutex::new(Vec::new());
+        let mut attempts = Attempts::default();
+        let start = Instant::now();
+        let (mut tries, mut logged) = (0, 0);
+        // One minute of the sync loop (every 100 ms) with a key another app holds.
+        for tick in 0..600 {
+            if attempts.due(&[(1, 10)], &registered, start + Duration::from_millis(100 * tick)) {
+                reconcile(&registered, &[(1, 10)], |_, _| true, |key, _| {
+                    tries += 1;
+                    logged += usize::from(attempts.first_failure(key, "held".into()));
+                    false
+                });
+            }
+        }
+        assert_eq!((tries, logged), (12, 1));
+        // Another reason is logged; after a success, the same one is too.
+        assert!(attempts.first_failure(1, "other".into()));
+        attempts.succeeded(1);
+        assert!(attempts.first_failure(1, "other".into()));
+        // A change in the wanted shortcuts doesn't wait, nor does it repeat once all are reserved.
+        let now = start + Duration::from_secs(60);
+        assert!(attempts.due(&[(2, 20)], &registered, now));
+        registered.lock().unwrap().push((2, 20));
+        assert!(!attempts.due(&[(2, 20)], &registered, now + RETRY * 2));
+    }
+}
+
+fn matches_modifiers(binding: &Binding, ctrl: bool, alt: bool, shift: bool) -> bool {
+    binding.has("Ctrl") == ctrl && binding.has("Alt") == alt && binding.has("Shift") == shift
+}
+
+#[cfg(test)]
+mod sequence_tests {
+    use super::*;
+    #[test]
+    fn configured_combinations_and_ordinary_input() {
+        for (code, vk) in [("KeyD", 0x44), ("KeyV", 0x56), ("F7", 0x76)] {
+            for modifiers in [vec!["Ctrl"], vec!["Alt"], vec!["Ctrl", "Shift"], vec!["Alt", "Shift"], vec![]] {
+                let binding = Binding { code: code.into(), vk, modifiers: modifiers.iter().map(|m| (*m).into()).collect(), label: String::new() };
+                assert!(to_shortcut(&binding).is_some());
+                let (ctrl, alt, shift) = (binding.has("Ctrl"), binding.has("Alt"), binding.has("Shift"));
+                let key = AtomicBool::new(false);
+                assert!(arm_press(&key, matches_modifiers(&binding, ctrl, alt, shift)));
+                assert!(!arm_press(&key, matches_modifiers(&binding, false, false, false)));
+                assert!(key.load(Ordering::SeqCst));
+                key.store(false, Ordering::SeqCst);
+                // Outside active focus / for an unrelated key, no match may arm capture.
+                assert!(!arm_press(&key, false));
+                assert!(!key.load(Ordering::SeqCst));
+                assert!(!matches_modifiers(&binding, !ctrl, alt, shift));
+                assert!(!matches_modifiers(&binding, ctrl, !alt, shift));
+            }
+        }
+    }
+    #[test]
+    fn delayed_worker_cannot_rearm_a_released_key() {
+        let key = AtomicBool::new(false);
+        assert!(arm_press(&key, true));
+        key.store(false, Ordering::SeqCst); // very fast release before worker starts
+        // Copy no longer writes the capture flag. Its late execution cannot swallow
+        // the next ordinary press, unlike the former unconditional worker store.
+        assert!(!arm_press(&key, false));
+        assert!(!key.load(Ordering::SeqCst));
+        assert!(arm_press(&key, true)); // next physical shortcut, without a time debounce
+    }
 }

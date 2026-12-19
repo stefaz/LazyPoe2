@@ -18,6 +18,83 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.27",
+    kind: "features",
+    title: { en: "Clearer comparisons, options your way", fr: "Des comparaisons plus claires, des options à votre goût" },
+    sections: [
+      {
+        heading: { en: "New", fr: "Nouveau" },
+        items: [
+          {
+            en: "Compare with my gear: the effects gained, lost and changed are listed, and the totals show the detail of each resistance and of the elemental DPS (fire, cold, lightning).",
+            fr: "Comparaison avec votre équipement : les effets gagnés, perdus et modifiés sont listés, et les totaux donnent le détail de chaque résistance et du DPS élémentaire (feu, froid, foudre).",
+          },
+          {
+            en: "Options: choose which sections are shown with \"Customize sections\". Hidden sections keep working.",
+            fr: "Options : choisissez les rubriques affichées avec « Personnaliser les rubriques ». Les rubriques masquées restent actives.",
+          },
+          {
+            en: "Passives an item allocates (Distorted Amulet, anointments) are shown, and the Distorted Amulet's can be searched in the price check.",
+            fr: "Les passifs alloués par un objet (Distorted Amulet, onctions) sont affichés, et ceux de la Distorted Amulet peuvent être cherchés dans la recherche de prix.",
+          },
+          {
+            en: "Hover an underlined damage type in a modifier to read what it means.",
+            fr: "Survolez un type de dégâts souligné dans un modificateur pour lire sa définition.",
+          },
+          {
+            en: "The title bar shows the version: click it to read the release notes again.",
+            fr: "La barre de titre affiche la version : cliquez dessus pour relire les nouveautés.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Fixes", fr: "Corrections" },
+        items: [
+          {
+            en: "Shortcuts no longer stop responding until a restart.",
+            fr: "Les raccourcis ne cessent plus de répondre jusqu'au redémarrage.",
+          },
+          {
+            en: "Two settings changed at almost the same time no longer overwrite each other.",
+            fr: "Deux réglages modifiés presque en même temps ne s'écrasent plus.",
+          },
+          {
+            en: "Security: each window only has the permissions it uses, and the app only loads content from the sources it needs.",
+            fr: "Sécurité : chaque fenêtre n'a que les permissions qu'elle utilise, et l'application ne charge que du contenu des sources dont elle a besoin.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Thank you", fr: "Merci" },
+        items: [
+          {
+            en: "Thank you to our contributor FreeBarbie for reviewing the code! Four points from this review are addressed in this version: shortcuts that could stop responding until a restart, settings that could overwrite each other, separate permissions for each window, and a content security policy.",
+            fr: "Merci à notre contributeur FreeBarbie pour sa relecture du code ! Quatre points de cette relecture sont traités dans cette version : des raccourcis qui pouvaient ne plus répondre jusqu'au redémarrage, des réglages qui pouvaient s'écraser entre eux, des permissions séparées pour chaque fenêtre et une politique de sécurité du contenu.",
+          },
+          {
+            en: "A big thank you to KingDJoshy for contributing some Claude credits <3",
+            fr: "Un grand merci à KingDJoshy pour avoir offert des crédits Claude <3",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.3.26",
+    kind: "fixes",
+    title: { en: "Price check fix", fr: "Correction de la recherche de prix" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Price check: checking a new item while the previous one's prices were still loading showed an error (\"reading 'listings'\") and searched nothing. The new item's search now replaces the running one, and late replies for the previous item are ignored.",
+            fr: "Recherche de prix : vérifier un nouvel objet pendant que les prix du précédent chargeaient encore affichait une erreur (« reading 'listings' ») sans rien chercher. La recherche du nouvel objet remplace maintenant celle en cours, et les réponses en retard pour l'objet précédent sont ignorées.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.25",
     kind: "fixes",
     title: { en: "Safer profile imports and trade login", fr: "Import de profils et connexion au trade plus sûrs" },

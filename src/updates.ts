@@ -32,8 +32,7 @@ export async function checkForUpdate(manual: boolean): Promise<void> {
     updateState.available = update ? markRaw(update) : null;
     updateState.message = update ? `Version ${update.version} is available.` : "LazyPoe2 is up to date.";
     debugLog(`updates: ${manual ? "checked by the user" : "daily check"}: ${update ? `${update.version} available` : "up to date"}`);
-    const settings = await getSettings();
-    await saveSettings({ ...settings, lastUpdateCheck: Math.floor(Date.now() / 1000) });
+    await saveSettings({ lastUpdateCheck: Math.floor(Date.now() / 1000) });
   } catch (e) {
     updateState.message = "Couldn't check for updates.";
     logMessage(`Update check failed: ${e}`);

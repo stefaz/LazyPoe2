@@ -69,13 +69,7 @@ watch([optionsOpen, helpOpen], ([options, help]) => {
 const itemText = ref("");
 /** "This is my gear": the item saved in the settings, by hand only. */
 async function saveGear(slot: string, text: string | null) {
-  const fresh = await getSettings();
-  const myGear = { ...(fresh.myGear ?? {}) };
-  if (text) myGear[slot] = text;
-  else delete myGear[slot];
-  const next = { ...fresh, myGear };
-  settings.value = next;
-  await saveSettings(next);
+  settings.value = await saveSettings({ myGear: { [slot]: text || null } });
 }
 
 /**

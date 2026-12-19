@@ -156,7 +156,7 @@ function hideOnClick() {
   }
 }
 
-function onOver(event: MouseEvent) {
+function onOver(event: MouseEvent | FocusEvent) {
   const find = () => (event.target as HTMLElement | null)?.closest?.<HTMLElement>("[title], [data-tip]");
   if (find() === target) return;
   hide();
@@ -168,7 +168,9 @@ function onOver(event: MouseEvent) {
   if (!tipOf(el).trim()) return;
   timer = window.setTimeout(() => {
     if (target !== el) return;
-    text.value = tipOf(el);
+    // A game term inside a modifier: its definition, then the modifier's own tooltip (tiers).
+    const around = el.classList.contains("game-term") ? parked.map((p) => p.getAttribute("data-tip-parked") ?? "") : [];
+    text.value = [tipOf(el), ...around].filter((s) => s.trim()).join("\n\n");
     // Follows the text size of the item view (the overlay's text size setting).
     const base = el.closest<HTMLElement>(".layout, .panel, main") ?? document.body;
     place(el, `${parseFloat(getComputedStyle(base).fontSize) * 0.85}px`);
@@ -179,8 +181,17 @@ function onMove(event: MouseEvent) {
   mouse = { x: event.clientX, y: event.clientY };
 }
 
+function onFocus(event: FocusEvent) {
+  const rect = (event.target as HTMLElement)?.getBoundingClientRect();
+  if (rect) mouse = { x: rect.left, y: rect.bottom };
+  onOver(event);
+}
+function onKey(event: KeyboardEvent) { if (event.key === "Escape") hide(); }
 onMounted(() => {
   document.addEventListener("mouseover", onOver);
+  document.addEventListener("focusin", onFocus);
+  document.addEventListener("focusout", hide);
+  document.addEventListener("keydown", onKey);
   document.addEventListener("mousemove", onMove, { passive: true });
   document.addEventListener("mousedown", hideOnClick);
   document.documentElement.addEventListener("mouseleave", hide);
@@ -188,6 +199,9 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   document.removeEventListener("mouseover", onOver);
+  document.removeEventListener("focusin", onFocus);
+  document.removeEventListener("focusout", hide);
+  document.removeEventListener("keydown", onKey);
   document.removeEventListener("mousemove", onMove);
   document.removeEventListener("mousedown", hideOnClick);
   document.documentElement.removeEventListener("mouseleave", hide);

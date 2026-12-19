@@ -26,10 +26,7 @@ const openSite = () => openUrl("https://www.pathofexile.com/my-account");
 const trade = () => ({ ...DEFAULT_TRADE_OPTIONS, ...settings.value?.trade });
 
 async function setAccount(account: string) {
-  const fresh = await getSettings();
-  const next: Settings = { ...fresh, trade: { ...DEFAULT_TRADE_OPTIONS, ...fresh.trade, account: account.trim() } };
-  settings.value = next;
-  await saveSettings(next);
+  settings.value = await saveSettings({ trade: { account: account.trim() } });
 }
 
 function changeAccount() {

@@ -14,4 +14,4 @@ Steps:
 
 Installed copies check `https://github.com/andyanthoine/LazyPoe2/releases/latest/download/latest.json` once a day.
 
-Donor codes: `tools\make-code.ps1 "name or e-mail"` prints the code to send to the donor.
+Donor codes are generated with a private tool of the author, which is not part of this repository.

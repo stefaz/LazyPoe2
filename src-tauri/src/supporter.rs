@@ -1,5 +1,5 @@
 //! Donor codes: a code is the HMAC-SHA256 of the donor's name or e-mail, made with a secret key
-//! (supporter.key, never published). tools/make-code.ps1 computes the same code for the author.
+//! (supporter.key, never published). The author's private tool computes the same code.
 //! A valid code hides the donate button.
 
 use base64::Engine;
@@ -74,9 +74,10 @@ pub fn unlock_supporter(app: AppHandle, name: String, code: String) -> Result<bo
         crate::log::line("Donor code refused.");
         return Ok(false);
     }
-    let mut next = settings::current(&app);
-    next.supporter = Some(SupporterCode { name: normalize(&name), code: clean(&code) });
-    settings::persist(&app, next)?;
+    settings::update(&app, |s| {
+        s.supporter = Some(SupporterCode { name: normalize(&name), code: clean(&code) });
+        Ok(())
+    })?;
     crate::log::line("Donor code accepted: donate button removed.");
     Ok(true)
 }

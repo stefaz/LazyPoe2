@@ -1,0 +1,9 @@
+Item Class: Amulets
+Rarity: Normal
+Distorted Amulet
+--------
+Allocates Valako’s Tempest
+Allocates Succour
+--------
+{ Implicit Modifier }
+-1 Suffix Modifier allowed

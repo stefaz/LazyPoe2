@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "labels",
+  "description": "The price labels drawn over the game: the mouse goes through them.",
+  "windows": [
+    "labels"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-report-crash",
+    "allow-log-message",
+    "allow-get-settings",
+    "allow-read-region",
+    "allow-region-signature",
+    "allow-screen-reread",
+    "allow-hide-labels"
+  ]
+}

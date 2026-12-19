@@ -10,9 +10,7 @@ import ShortcutSettings from "./ShortcutSettings.vue";
 const settings = ref<Settings | null>(null);
 
 async function setEnabled(enabled: boolean) {
-  const next: Settings = { ...(await getSettings()), chatCommands: enabled };
-  settings.value = next;
-  await saveSettings(next);
+  settings.value = await saveSettings({ chatCommands: enabled });
 }
 
 let unlisten: UnlistenFn | undefined;

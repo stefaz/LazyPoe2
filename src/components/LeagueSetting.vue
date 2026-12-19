@@ -10,11 +10,8 @@ const settings = ref<Settings | null>(null);
 const leagueError = ref("");
 
 async function setLeague(league: string) {
-  // Saved over the settings as they are now.
-  const fresh = await getSettings();
-  const next: Settings = { ...fresh, prices: { ...fresh.prices, league } };
+  const next = await saveSettings({ prices: { league } });
   settings.value = next;
-  await saveSettings(next);
   refreshPrices(next.prices);
 }
 

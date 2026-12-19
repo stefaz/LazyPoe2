@@ -24,4 +24,8 @@ window.addEventListener("contextmenu", (event) => {
 window.addEventListener("unhandledrejection", (event) => {
   invoke("log_message", { message: `Unhandled: ${String(event.reason)}` }).catch(() => {});
 });
+// Something the content security policy (tauri.conf.json) kept from loading: only logged.
+window.addEventListener("securitypolicyviolation", (event) => {
+  invoke("log_message", { message: `Blocked by the CSP (${event.effectiveDirective}): ${event.blockedURI.split("?")[0]}` }).catch(() => {});
+});
 app.mount("#app");

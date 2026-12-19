@@ -67,6 +67,24 @@ impl Drop for ClipboardTurn {
     }
 }
 
+/// One copy or screen read at a time: holds its flag, and frees it when dropped, so an early
+/// return or a panic can't leave it set (every later one would then be ignored).
+struct Busy(&'static std::sync::atomic::AtomicBool);
+
+impl Busy {
+    /// None when one is already in progress.
+    fn start(flag: &'static std::sync::atomic::AtomicBool) -> Option<Self> {
+        // Built only when accepted: a refused guard would free the running one's flag when dropped.
+        (!flag.swap(true, std::sync::atomic::Ordering::SeqCst)).then(|| Self(flag))
+    }
+}
+
+impl Drop for Busy {
+    fn drop(&mut self) {
+        self.0.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
 /// `sticky`: the overlay doesn't close when the mouse moves away (Escape or a click outside do).
 /// What a mod check is for, besides showing the item.
 #[derive(Clone, Copy, PartialEq)]
@@ -182,9 +200,7 @@ fn screen_reread(app: AppHandle, area: labels::Area) {
         return;
     }
     let Some(game) = win::game_client_rect() else { return };
-    if READING.swap(true, std::sync::atomic::Ordering::SeqCst) {
-        return;
-    }
+    let Some(busy) = Busy::start(&READING) else { return };
     std::thread::spawn(move || {
         let start = std::time::Instant::now();
         // Inside the game window.
@@ -195,7 +211,7 @@ fn screen_reread(app: AppHandle, area: labels::Area) {
         let rect = win::Rect { left, top, width: (right - left).max(1), height: (bottom - top).max(1) };
         let scale = if game.height <= 1600 { 2 } else { 1 };
         let read = ocr::capture(rect).and_then(|image| ocr::read_both(&image, "en", scale, (left, top)));
-        READING.store(false, std::sync::atomic::Ordering::SeqCst);
+        drop(busy);
         let window = overlay::current_label(&app);
         let lines = read.unwrap_or_default();
         debug::line(format!("[ocr] read again: {} lines in {} ms", lines.len(), start.elapsed().as_millis()));
@@ -216,12 +232,11 @@ pub fn on_screen_read(app: &AppHandle) {
 
 fn screen_read(app: &AppHandle) {
     let auto = false;
-    if READING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+    let Some(busy) = Busy::start(&READING) else {
         debug::line("[ocr] ignored: a screen read is already in progress");
         return;
-    }
+    };
     let Some(game) = win::game_client_rect() else {
-        READING.store(false, std::sync::atomic::Ordering::SeqCst);
         debug::line("[ocr] ignored: no game window");
         return;
     };
@@ -239,7 +254,7 @@ fn screen_read(app: &AppHandle) {
         // Small game text reads better enlarged: twice up to 1600 px high.
         let scale = if game.height <= 1600 { 2 } else { 1 };
         let read = image.and_then(|image| ocr::read_both(&image, "en", scale, (game.left, game.top)));
-        READING.store(false, std::sync::atomic::Ordering::SeqCst);
+        drop(busy);
         let window = overlay::current_label(&app);
         let event = match read {
             Ok(lines) => {
@@ -347,4 +362,44 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod busy_tests {
+    use super::Busy;
+    use std::sync::atomic::AtomicBool;
+
+    #[test]
+    fn a_second_one_is_refused_until_the_first_ends() {
+        static FLAG: AtomicBool = AtomicBool::new(false);
+        let first = Busy::start(&FLAG);
+        assert!(first.is_some());
+        assert!(Busy::start(&FLAG).is_none());
+        assert!(Busy::start(&FLAG).is_none()); // a refusal doesn't free the first one's flag
+        drop(first);
+        assert!(Busy::start(&FLAG).is_some());
+    }
+
+    #[test]
+    fn freed_by_an_early_return() {
+        static FLAG: AtomicBool = AtomicBool::new(false);
+        fn copy(game: Option<()>) -> Option<()> {
+            let _busy = Busy::start(&FLAG)?;
+            game
+        }
+        assert!(copy(None).is_none()); // no game window
+        assert!(copy(Some(())).is_some()); // the next one isn't ignored
+    }
+
+    #[test]
+    fn freed_when_its_thread_panics() {
+        static FLAG: AtomicBool = AtomicBool::new(false);
+        let busy = Busy::start(&FLAG).unwrap();
+        let thread = std::thread::spawn(move || {
+            let _busy = busy;
+            panic!("expected by this test");
+        });
+        assert!(thread.join().is_err());
+        assert!(Busy::start(&FLAG).is_some());
+    }
 }

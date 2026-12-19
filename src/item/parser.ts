@@ -64,6 +64,8 @@ export interface ParsedItem {
   enchants: string[];
   /** "Grants Skill: Level 17 Withering Presence" lines (some uniques), outside the modifiers. */
   grantedSkills?: string[];
+  /** Allocated notables outside the modifiers (Distorted Amulet). Anointed ones are in `enchants`. */
+  allocations?: string[];
   mods: ParsedMod[];
   /** Damage and attack speed, for weapons. */
   weapon?: WeaponStats;
@@ -229,6 +231,14 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   }
 
   const headerOf = (l: string) => (item.language === "fr" ? frenchModHeader(l) : MOD_HEADER.exec(l));
+  // Lines under a modifier header belong to that modifier: only the ones before it are read here.
+  const firstHeader = section.findIndex((l) => headerOf(l));
+  const loose = (firstHeader < 0 ? section : section.slice(0, firstHeader)).filter((l) => /^Allocates .+/.test(l));
+  const anointed = loose.filter((l) => l.endsWith(" (enchant)"));
+  item.enchants.push(...anointed.map((l) => stripSuffix(l, " (enchant)")));
+  const allocations = loose.filter((l) => !anointed.includes(l));
+  if (allocations.length) item.allocations = [...new Set([...(item.allocations ?? []), ...allocations])];
+
   if (section.some((l) => headerOf(l))) {
     item.isAdvancedCopy = true;
     parseAdvancedMods(section, item, headerOf);
@@ -241,7 +251,7 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   if (section.every((l) => l.endsWith(" (rune)"))) {
     item.runes.push(...section.map((l) => stripSuffix(l, " (rune)")));
   } else if (section.every((l) => l.endsWith(" (enchant)"))) {
-    item.enchants.push(...section.map((l) => stripSuffix(l, " (enchant)")));
+    item.enchants.push(...section.filter((l) => !anointed.includes(l)).map((l) => stripSuffix(l, " (enchant)")));
   }
 }
 

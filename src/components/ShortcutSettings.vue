@@ -114,14 +114,7 @@ async function setBinding(id: ShortcutId, slot: Slot, binding: Binding) {
     message.value = t('"{key}" is already used by "{name}".', { key: binding.label, name: t(clash.name) });
     return;
   }
-  const fresh = await getSettings();
-  const alt = { ...(Object.fromEntries(ROWS.map((r) => [r.id, NO_BINDING])) as Settings["shortcuts"]), ...fresh.altShortcuts };
-  const next: Settings =
-    slot === "main"
-      ? { ...fresh, shortcuts: { ...fresh.shortcuts, [id]: binding } }
-      : { ...fresh, altShortcuts: { ...alt, [id]: binding } };
-  await saveSettings(next);
-  settings.value = next;
+  settings.value = await saveSettings(slot === "main" ? { shortcuts: { [id]: binding } } : { altShortcuts: { [id]: binding } });
   message.value = binding.code
     ? t("Saved: {name} = {key}", { name: t(row.name), key: binding.label })
     : t("{name}: no shortcut.", { name: t(row.name) });
@@ -159,16 +152,13 @@ function startRecording(id: ShortcutId, slot: Slot) {
 
 async function resetOverlayLayout() {
   if (!settings.value) return;
-  const next: Settings = { ...settings.value, overlay: { ...settings.value.overlay, scale: 1, position: null } };
-  await saveSettings(next);
-  settings.value = next;
+  settings.value = await saveSettings({ overlay: { scale: 1, position: null } });
   message.value = t("Overlay size and position reset.");
 }
 
 async function resetDefaults() {
   if (!settings.value) return;
-  const next: Settings = {
-    ...settings.value,
+  settings.value = await saveSettings({
     shortcuts: {
       modCheck: { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
       modCheckSticky: NO_BINDING,
@@ -182,9 +172,7 @@ async function resetDefaults() {
       hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
     },
     altShortcuts: Object.fromEntries(ROWS.map((r) => [r.id, NO_BINDING])) as Settings["shortcuts"],
-  };
-  await saveSettings(next);
-  settings.value = next;
+  });
   message.value = t("Shortcuts reset to defaults.");
 }
 
