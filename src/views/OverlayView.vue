@@ -183,12 +183,29 @@ async function show(keepColumns = false) {
   });
 }
 
+/**
+ * The window grew to fit the content, but WebKitGTK keeps the scrollbar it showed while the
+ * window was too short: the bar narrows the text, a line wraps, and the content is a line too
+ * tall for good. Laid out afresh, the bar only comes back if the content really doesn't fit.
+ * Not while the user types: the box would lose the focus.
+ */
+function dropStaleScrollbar() {
+  const el = panel.value;
+  if (!el || el.scrollHeight <= el.clientHeight || document.activeElement?.matches(TYPED)) return;
+  const top = el.scrollTop;
+  el.style.display = "none";
+  void el.offsetHeight;
+  el.style.display = "";
+  el.scrollTop = top;
+}
+
 let saveTimer: number | undefined;
 /**
  * The window was resized. By the user (from its edges, pinned or not): the text follows the
  * width, and the size is saved once they stop. Not pinned, the height then fits the content again.
  */
 function onResize() {
+  if (performance.now() < autoResizeUntil) dropStaleScrollbar();
   // Only the user resizes a shown overlay: a hidden one (at startup…) is never saved.
   if (!shown.value || (!detached.value && performance.now() < autoResizeUntil)) return;
   zoom.value = window.innerWidth / contentWidth();
