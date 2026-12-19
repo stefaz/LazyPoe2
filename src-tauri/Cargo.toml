@@ -45,6 +45,13 @@ x11rb = { version = "0.13", features = ["xtest", "randr", "xfixes", "xinput"] }
 raw-window-handle = "0.6"
 libc = "0.2"
 
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# The global-shortcut plugin's own library, driven directly by an X11 test (x11.rs).
+global-hotkey = "0.8"
+
+# The global-shortcut library with its Linux ungrab sent right away (patches/global-hotkey/PATCHED.md).
+[patch.crates-io]
+global-hotkey = { path = "patches/global-hotkey" }
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

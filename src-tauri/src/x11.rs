@@ -909,6 +909,36 @@ mod tests {
         assert_eq!(found, [54]);
     }
 
+    /// A shortcut LazyPoe2 gives up goes back to the other apps right away. The global-shortcut
+    /// library used to leave its ungrab unsent until its next grab: after the overlay closed,
+    /// Escape stayed LazyPoe2's and never reached the game.
+    /// `xvfb-run -a cargo test a_freed_shortcut -- --ignored`.
+    #[test]
+    #[ignore]
+    fn a_freed_shortcut_goes_back_to_the_other_apps() {
+        use global_hotkey::GlobalHotKeyManager;
+        use global_hotkey::hotkey::{Code, HotKey};
+        init();
+        let manager = GlobalHotKeyManager::new().expect("an X server (run under xvfb-run)");
+        let (other, screen) = RustConnection::connect(None).unwrap();
+        let root = other.setup().roots[screen].root;
+        let escape = keycodes(0x1B)[0];
+        let other_grabs = || {
+            let taken = other.grab_key(false, root, ModMask::from(0u16), escape, GrabMode::ASYNC, GrabMode::ASYNC).unwrap().check();
+            if taken.is_ok() {
+                other.ungrab_key(escape, root, ModMask::from(0u16)).unwrap().check().unwrap();
+            }
+            taken.is_ok()
+        };
+        let shortcut = HotKey::new(None, Code::Escape);
+        manager.register(shortcut).unwrap();
+        assert!(!other_grabs(), "Escape is LazyPoe2's while registered");
+        manager.unregister(shortcut).unwrap();
+        // The library's thread looks at its messages every 50 ms.
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(other_grabs(), "Escape still LazyPoe2's after it was freed");
+    }
+
     /// Against a real X server, with a stand-in game window:
     /// `xvfb-run -a cargo test finds_and_drives -- --ignored`.
     #[test]
