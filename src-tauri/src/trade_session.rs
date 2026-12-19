@@ -52,15 +52,24 @@ pub(crate) fn write_private(file: &std::path::Path, data: &[u8]) -> std::io::Res
     std::fs::write(file, data)
 }
 
-/// Written with permissions 600: only this Linux user (and root) can read it.
+/// Written with permissions 600: only this Linux user (and root) can read it. A drive that keeps
+/// no Linux permissions (a USB stick in FAT, exFAT, NTFS) refuses them: the file is written all
+/// the same, as any file there.
 #[cfg(target_os = "linux")]
 pub(crate) fn write_private(file: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
     let mut out = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(file)?;
-    // An older file keeps its permissions when opened: set them again.
-    out.set_permissions(std::fs::Permissions::from_mode(0o600))?;
-    out.write_all(data)
+    out.write_all(data)?;
+    // An older file keeps its permissions when opened: set them again (after the content, so a
+    // refusal never leaves the file empty).
+    match out.set_permissions(std::fs::Permissions::from_mode(0o600)) {
+        Err(e) if matches!(e.kind(), std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::Unsupported) => {
+            crate::log::line("A file was saved on a drive that keeps no Linux permissions: other users of this PC may read it.");
+            Ok(())
+        }
+        other => other,
+    }
 }
 
 /// The POESESSID, if the user gave one.

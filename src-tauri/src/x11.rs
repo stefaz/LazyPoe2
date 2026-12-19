@@ -651,6 +651,9 @@ const MODIFIERS: u16 = 1 | 4 | 8;
 /// with exactly the modifiers given.
 const LOCKS: [u16; 4] = [0, 2, 16, 2 | 16];
 
+/// How long before a mouse button another app held is asked for again.
+const RETRY_REFUSED: Duration = Duration::from_secs(5);
+
 /// The buttons to keep from other apps now (`hotkeys`: only while the game or the overlay is in front).
 static WANTED_GRABS: Mutex<Vec<ButtonGrab>> = Mutex::new(Vec::new());
 
@@ -676,7 +679,30 @@ fn watch_mouse_buttons(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let (conn, screen) = RustConnection::connect(None)?;
     let root = conn.setup().roots[screen].root;
+    // Grabs one button (with each lock): false when another app holds it.
+    let grab_one = |grab: &ButtonGrab| -> Result<bool, Box<dyn std::error::Error>> {
+        let mut taken = false;
+        for lock in LOCKS {
+            let mask = EventMask::BUTTON_PRESS | EventMask::BUTTON_RELEASE;
+            let cookie = conn.grab_button(
+                false,
+                root,
+                mask,
+                GrabMode::ASYNC,
+                GrabMode::ASYNC,
+                x11rb::NONE,
+                x11rb::NONE,
+                ButtonIndex::from(grab.button),
+                ModMask::from(grab.modifiers | lock),
+            )?;
+            taken |= cookie.check().is_err();
+        }
+        Ok(!taken)
+    };
     let mut grabbed: Vec<ButtonGrab> = Vec::new();
+    // Buttons another app held: asked for again now and then, as the keyboard shortcuts are.
+    let mut refused: Vec<ButtonGrab> = Vec::new();
+    let mut retried = Instant::now();
     loop {
         let wanted = WANTED_GRABS.lock().unwrap_or_else(|e| e.into_inner()).clone();
         if wanted != grabbed {
@@ -685,31 +711,30 @@ fn watch_mouse_buttons(
                     conn.ungrab_button(ButtonIndex::from(grab.button), root, ModMask::from(grab.modifiers | lock))?;
                 }
             }
+            refused.clear();
             for grab in &wanted {
-                let mut taken = false;
-                for lock in LOCKS {
-                    let mask = EventMask::BUTTON_PRESS | EventMask::BUTTON_RELEASE;
-                    let cookie = conn.grab_button(
-                        false,
-                        root,
-                        mask,
-                        GrabMode::ASYNC,
-                        GrabMode::ASYNC,
-                        x11rb::NONE,
-                        x11rb::NONE,
-                        ButtonIndex::from(grab.button),
-                        ModMask::from(grab.modifiers | lock),
-                    )?;
-                    taken |= cookie.check().is_err();
-                }
-                if taken {
-                    crate::debug::line(format!("[keys] CANNOT reserve mouse button {} (another app holds it)", grab.button));
-                } else {
+                if grab_one(grab)? {
                     crate::debug::line(format!("[keys] reserved mouse button {} (modifiers {})", grab.button, grab.modifiers));
+                } else {
+                    crate::debug::line(format!("[keys] CANNOT reserve mouse button {} (another app holds it): tried again every {} s", grab.button, RETRY_REFUSED.as_secs()));
+                    refused.push(*grab);
                 }
             }
             conn.flush()?;
             grabbed = wanted;
+            retried = Instant::now();
+        } else if !refused.is_empty() && retried.elapsed() >= RETRY_REFUSED {
+            retried = Instant::now();
+            let mut still = Vec::new();
+            for grab in refused.drain(..) {
+                if grab_one(&grab)? {
+                    crate::debug::line(format!("[keys] reserved mouse button {} (modifiers {}), no longer held by another app", grab.button, grab.modifiers));
+                } else {
+                    still.push(grab);
+                }
+            }
+            refused = still;
+            conn.flush()?;
         }
         while let Some(event) = conn.poll_for_event()? {
             match event {
@@ -811,10 +836,44 @@ pub fn set_keyboard(window: &WebviewWindow, on: bool) -> Result<(), String> {
     window.set_focusable(on).map_err(|e| e.to_string())?;
     if on {
         window.set_focus().map_err(|e| e.to_string())?;
-    } else if let Some(game) = find_game_window() {
+    } else if let Some(game) = find_game_window()
+        && gives_back_front(window)
+    {
         activate(game);
     }
     Ok(())
+}
+
+/// Whether the overlay, done with the keyboard, should put the game back in front: only when it
+/// still has the keyboard (typing ended by a click elsewhere in it), or when it just closed and
+/// no window has the keyboard. After an Alt-Tab to another app, that app keeps the front (as on
+/// Windows, where only the app in front may hand it over).
+fn gives_back_front(window: &WebviewWindow) -> bool {
+    let Some(x) = x() else { return false };
+    let Some(focus) = x.conn.get_input_focus().ok().and_then(|c| c.reply().ok()).map(|r| r.focus) else { return false };
+    // None (0), PointerRoot (1), or the root: no window has the keyboard (or a Wayland one has it).
+    let nowhere = focus == x11rb::NONE || focus == 1 || focus == x.root;
+    let in_overlay = !nowhere && window_handle(window).is_some_and(|own| is_within(x, focus, own as Window));
+    gives_back(in_overlay, nowhere, is_window_visible(window))
+}
+
+/// See `gives_back_front`: the overlay has the keyboard, or it is closed and nothing has it.
+fn gives_back(keyboard_in_overlay: bool, keyboard_nowhere: bool, overlay_shown: bool) -> bool {
+    keyboard_in_overlay || (keyboard_nowhere && !overlay_shown)
+}
+
+/// `window` is `ancestor` or inside it.
+fn is_within(x: &X, mut window: Window, ancestor: Window) -> bool {
+    for _ in 0..32 {
+        if window == ancestor {
+            return true;
+        }
+        match x.conn.query_tree(window).ok().and_then(|c| c.reply().ok()) {
+            Some(tree) if tree.parent != x11rb::NONE && window != tree.root => window = tree.parent,
+            _ => return false,
+        }
+    }
+    false
 }
 
 #[cfg(test)]
@@ -822,6 +881,16 @@ mod tests {
     use super::*;
     use x11rb::protocol::xproto::{InputFocus, PropMode};
     use x11rb::wrapper::ConnectionExt as _;
+
+    /// Typing ended: the game gets the front back from the overlay, never from another app.
+    #[test]
+    fn the_front_goes_back_to_the_game_only_from_the_overlay() {
+        assert!(gives_back(true, false, true)); // a click elsewhere in the overlay
+        assert!(gives_back(false, true, false)); // the overlay closed (Escape) and nothing has the keyboard
+        assert!(!gives_back(false, true, true)); // Alt-Tab to a Wayland app: it keeps the front
+        assert!(!gives_back(false, false, true)); // Alt-Tab to an X11 app, or a click in the game
+        assert!(!gives_back(false, false, false));
+    }
 
     /// A Russian first layout: C types Cyrillic "с" there, Latin "c" only in the second layout.
     #[test]
