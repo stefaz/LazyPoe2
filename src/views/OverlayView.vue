@@ -131,11 +131,19 @@ const panelStyle = computed(() => ({
   ...(frameAt("border") ? { borderColor: frameAt("border"), boxShadow: `inset 0 0 0 1px ${frameAt("border")}` } : {}),
 }));
 
-/** Full height of the panel content, borders included, without scrolling. */
+/**
+ * Full height of the panel content, borders included, without scrolling. The currency bar
+ * counts whole: it scrolls on its own (its max-height follows the window), so as it stands it
+ * would never make a short window taller.
+ */
 function measure(): number {
   const el = panel.value;
   if (!el) return 200;
-  return Math.ceil(el.scrollHeight + (el.offsetHeight - el.clientHeight)) + 1;
+  const bar = el.querySelector<HTMLElement>(".currency-bar");
+  if (bar) bar.style.maxHeight = "none";
+  const height = Math.ceil(el.scrollHeight + (el.offsetHeight - el.clientHeight)) + 1;
+  if (bar) bar.style.maxHeight = "";
+  return height;
 }
 
 /** The overlay is on screen. */
