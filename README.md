@@ -163,7 +163,7 @@ Builds made from the public source use a placeholder key for donor codes, so cod
 
 ### Linux (work in progress)
 
-The `linux-dev` branch runs LazyPoe2 on Linux desktops, for the game played through Steam (Proton) or Wine. Proton shows the game as an X11 window (through XWayland on a Wayland desktop), and LazyPoe2 makes its own windows X11 windows too (`GDK_BACKEND=x11,wayland`; set `LAZYPOE2_WAYLAND=1` to keep the default). That way it can find the game, read the keys and the clipboard, and place the overlay over the game.
+This fork runs LazyPoe2 on Linux desktops, for the game played through Steam (Proton) or Wine. Proton shows the game as an X11 window (through XWayland on a Wayland desktop), and LazyPoe2 makes its own windows X11 windows too (`GDK_BACKEND=x11,wayland`; set `LAZYPOE2_WAYLAND=1` to keep the default). That way it can find the game, read the keys and the clipboard, and place the overlay over the game.
 
 Build needs, besides Node.js and Rust, [Tauri's Linux packages](https://tauri.app/start/prerequisites/#linux) (on Debian/Ubuntu: `libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev`). The screen read (Alt + B) uses [Tesseract](https://github.com/tesseract-ocr/tesseract): `tesseract-ocr`, plus `tesseract-ocr-fra` for French. `npm run tauri build` makes an AppImage and a .deb.
 
