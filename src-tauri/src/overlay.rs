@@ -389,9 +389,10 @@ pub fn set_overlay_pinned(app: AppHandle, window: WebviewWindow, pinned: bool) {
 }
 
 #[tauri::command]
-pub fn hide_overlay(app: AppHandle, window: WebviewWindow) {
+pub fn hide_overlay(app: AppHandle, window: WebviewWindow, keep_labels: Option<bool>) {
     if is_current(&app, &window) {
-        close(&app);
+        // keep_labels: hidden for the labels a screen read just put over the game.
+        if keep_labels == Some(true) { hide(&app) } else { close(&app) }
     } else {
         close_left_behind(&app, &window);
     }

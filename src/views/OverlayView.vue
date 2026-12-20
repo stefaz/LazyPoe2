@@ -282,6 +282,8 @@ function invalidateWindowWork() {
   window.clearTimeout(saveTimer);
 }
 const hide = () => { invalidateWindowWork(); return invoke("hide_overlay"); };
+/** Hidden for the labels a screen read put over the game: they stay. */
+const hideKeepingLabels = () => { invalidateWindowWork(); return invoke("hide_overlay", { keepLabels: true }); };
 /** "?" button: closes the overlay and opens the help in the main window. */
 async function openHelp() {
   await hide();
@@ -437,7 +439,12 @@ onMounted(async () => {
       dragging.value = false;
     }),
   );
-  unlisteners.push(await listen("ocr-cancelled", () => { ocrRevision++; screenRead.value = null; }));
+  unlisteners.push(await listen("ocr-cancelled", () => {
+    ocrRevision++;
+    // A read's panel left on screen goes with it: not an empty overlay.
+    if (screenRead.value && shown.value) closeScreenRead();
+    else screenRead.value = null;
+  }));
   unlisteners.push(
     await listen<{ lines: ScreenLine[]; error: string | null; window: string; auto: boolean; session: number }>("screen-read", async ({ payload }) => {
       if (!forMe(payload.window)) return;
@@ -449,9 +456,10 @@ onMounted(async () => {
       }
       // Priced items on screen (the Runeshape tome's runes…): their prices beside each line,
       // over the game, instead of this panel.
-      if (await showPriceLabels(payload.lines, false, payload.session)) return;
+      // A previous read's panel still on screen ("Check the item first…") goes once labels are up.
+      if (await showPriceLabels(payload.lines, false, payload.session)) return closeScreenRead(true);
       // The Well of Souls' options: the tier of each, beside its line on screen.
-      if (await showTierLabels(payload.lines, payload.session)) return;
+      if (await showTierLabels(payload.lines, payload.session)) return closeScreenRead(true);
       if (revision !== ocrRevision) return;
       screenRead.value = { lines: payload.lines, error: payload.error };
       tradeMode.value = false;
@@ -608,10 +616,11 @@ async function showTierLabels(lines: ScreenLine[], session?: number): Promise<bo
   }
 }
 
-/** Back from a screen read: the item again, or nothing to show. */
-async function closeScreenRead() {
+/** Back from a screen read: the item again, or nothing to show. keepLabels: the read's labels stay. */
+async function closeScreenRead(keepLabels = false) {
+  if (keepLabels && !screenRead.value) return;
   screenRead.value = null;
-  if (!item.value) return hide();
+  if (!item.value) return keepLabels ? hideKeepingLabels() : hide();
   await nextTick();
   onLayout();
 }
