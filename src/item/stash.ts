@@ -29,8 +29,27 @@ export interface CellLabel {
   cell: true;
 }
 
+/** One stack in the tab's list: what it is, how many, the price of one and the stack's value. */
+export interface StashRow {
+  name: string;
+  count: number;
+  /** One item's price, in the prices' primary currency. */
+  price: number;
+  value: number;
+  /** The count is shown rounded ("21.6K"). */
+  approx: boolean;
+}
+
 export interface StashValue {
   labels: CellLabel[];
+  /** The priced stacks, the most valuable first. */
+  rows: StashRow[];
+  /** Named stacks whose count couldn't be read (their price of one, when known). */
+  unreadableRows: { name: string; price?: number }[];
+  /** Named stacks with no price. */
+  unpricedRows: { name: string; count: number }[];
+  /** The counts in cells the layout doesn't name. */
+  unnamedCounts: number[];
   /** The priced stacks' value, in the prices' primary currency. */
   total: number;
   /** Some counts are rounded ("21.6K"): the total is too. */
@@ -40,9 +59,6 @@ export interface StashValue {
   unpriced: number;
   /** Stacks in cells the layout doesn't name (the Currency tab's free cells). */
   unnamed: number;
-  /** The tab's right edge and top, for the total's label. */
-  right: number;
-  top: number;
 }
 
 /**
@@ -59,6 +75,10 @@ export function compactValue(value: number, units: PriceUnit[], rates: Partial<R
 /** Each stack's value on its cell, and the tab's total. `best`: the most valuable stack stands out. */
 export function stashValue(slots: StashSlot[], values: Record<string, number>, units: PriceUnit[], rates: Partial<Record<PriceUnit, number>>, best = false): StashValue {
   const labels: (CellLabel & { value?: number })[] = [];
+  const rows = new Map<string, StashRow>();
+  const unreadableRows: StashValue["unreadableRows"] = [];
+  const unpricedRows: StashValue["unpricedRows"] = [];
+  const unnamedCounts: number[] = [];
   let total = 0;
   let approx = false;
   let unreadable = 0;
@@ -70,21 +90,30 @@ export function stashValue(slots: StashSlot[], values: Record<string, number>, u
     if (s.unreadable) {
       // Seen, its count not read: the price of one, greyed.
       if (price) labels.push({ ...at, text: `? × ${compactValue(price, units, rates)}`, muted: true });
-      if (s.name) unreadable++;
+      if (s.name) {
+        unreadable++;
+        unreadableRows.push({ name: s.name, ...(price ? { price } : {}) });
+      }
       continue;
     }
     if (!s.count) continue;
     if (!s.name) {
       unnamed++;
+      unnamedCounts.push(s.count);
       continue;
     }
     if (!price) {
       unpriced++;
+      unpricedRows.push({ name: s.name, count: s.count });
       continue;
     }
     const value = price * s.count;
     total += value;
     approx ||= s.approx;
+    // One row per item: a name in two cells adds up.
+    const row = rows.get(s.name);
+    if (row) Object.assign(row, { count: row.count + s.count, value: row.value + value, approx: row.approx || s.approx });
+    else rows.set(s.name, { name: s.name, count: s.count, price, value, approx: s.approx });
     labels.push({ ...at, text: `${s.approx ? "~" : ""}${compactValue(value, units, rates)}`, muted: false, value });
   }
   if (best) {
@@ -93,12 +122,14 @@ export function stashValue(slots: StashSlot[], values: Record<string, number>, u
   }
   return {
     labels: labels.map(({ value: _, ...l }) => l),
+    rows: [...rows.values()].sort((a, b) => b.value - a.value || a.name.localeCompare(b.name)),
+    unreadableRows,
+    unpricedRows,
+    unnamedCounts,
     total,
     approx,
     unreadable,
     unpriced,
     unnamed,
-    right: Math.max(...slots.map((s) => s.x + s.size)),
-    top: Math.min(...slots.map((s) => s.y)),
   };
 }

@@ -8,12 +8,13 @@ import ItemView from "../components/ItemView.vue";
 import { scoreSkipped } from "../item/item-rules";
 import TradePanel from "../components/TradePanel.vue";
 import ScreenReadView from "../components/ScreenReadView.vue";
+import StashValueView from "../components/StashValueView.vue";
 import MapCheckView from "../components/MapCheckView.vue";
 import { isMapItem } from "../item/map-check";
 import { profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
 import { inList, matchNames, matchScreen, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
-import { compactValue, stashValue, type StashSlot } from "../item/stash";
+import { stashValue, type StashSlot, type StashValue } from "../item/stash";
 import { screenFamilies } from "../item/screen-families";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
@@ -24,7 +25,7 @@ import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import type { ItemCopyEvent } from "../events";
 import { applyStrikeRemoved, applyTextColors, applyTheme, changesBetween, getSettings, saveSettings, type Settings } from "../settings";
-import { priceLabel, prices, refreshPrices, resolveLeague } from "../prices";
+import { priceLabel, prices, refreshPrices, resolveLeague, type PriceUnit } from "../prices";
 import { modData } from "../mod-data";
 import { tradeSearch, tradeUrl } from "../item/trade";
 import { debugLog } from "../debug";
@@ -96,7 +97,9 @@ const mapView = ref(false);
 const isMap = computed(() => !!item.value && isMapItem(item.value) && settings.value?.mapCheck?.enabled !== false);
 /** A screen read shown (the screen read shortcut), over the item. */
 let ocrRevision = 0;
-const screenRead = ref<{ lines: ScreenLine[]; error: string | null } | null>(null);
+const screenRead = ref<{ lines: ScreenLine[]; error: string | null; stash?: StashPanel } | null>(null);
+/** A special stash tab read on screen: its list, shown in the panel (the values are on the cells too). */
+interface StashPanel { tab: string; value: StashValue | null; units: PriceUnit[]; rates: Partial<Record<PriceUnit, number>> }
 /** The league searched (the one chosen at the top of the options; "" = the current one). */
 const league = ref("Standard");
 /** The current league was found (poe.ninja answered): else it's asked again at the next item. */
@@ -442,6 +445,13 @@ onMounted(async () => {
   );
   unlisteners.push(await listen("ocr-cancelled", () => {
     ocrRevision++;
+    // A stash tab's list goes with its labels (the stash closed): the whole overlay, not back to
+    // an item checked earlier.
+    if (screenRead.value?.stash && shown.value) {
+      screenRead.value = null;
+      hide();
+      return;
+    }
     // A read's panel left on screen goes with it: not an empty overlay.
     if (screenRead.value && shown.value) closeScreenRead();
     else screenRead.value = null;
@@ -469,12 +479,17 @@ onMounted(async () => {
     }),
   );
   unlisteners.push(
-    // A special stash tab on screen (Alt + B): each stack's value on its cell, the total beside.
+    // A special stash tab on screen (Alt + B): each stack's value on its cell, and the tab's list
+    // in the panel.
     await listen<{ session: number; tab: string; slots: StashSlot[]; window: string }>("stash-read", async ({ payload }) => {
       if (!forMe(payload.window)) return;
-      ocrRevision++;
-      await showStashLabels(payload.tab, payload.slots, payload.session);
-      closeScreenRead(true);
+      const revision = ++ocrRevision;
+      const stash = await showStashLabels(payload.tab, payload.slots, payload.session);
+      if (!stash || revision !== ocrRevision) return;
+      screenRead.value = { lines: [], error: null, stash };
+      tradeMode.value = false;
+      error.value = null;
+      show(false, payload.session);
     }),
   );
   unlisteners.push(
@@ -600,33 +615,22 @@ const STASH_TABS: Record<string, string> = {
   socketables_augments: "Augments", socketables_soulcores: "Soul cores", socketables_idols: "Idols",
 };
 
-/** A stash tab read on screen: each stack's value on its cell, and the tab's total beside it. */
-async function showStashLabels(tab: string, slots: StashSlot[], session: number) {
-  if (!slots.length) return;
+/** A stash tab read on screen: each stack's value on its cell. Returns the tab's list, for the panel. */
+async function showStashLabels(tab: string, slots: StashSlot[], session: number): Promise<StashPanel | null> {
+  if (!slots.length) return null;
   const snapshot = prices.snapshot;
   const units = settings.value?.prices?.enabled ? settings.value.prices.units : [];
   const name = t(STASH_TABS[tab] ?? "Stash tab");
-  const right = Math.max(...slots.map((s) => s.x + s.size));
-  const top = Math.min(...slots.map((s) => s.y));
-  const labels: { x: number; y: number; height: number; width?: number; text: string; muted: boolean; best?: boolean; cell?: boolean }[] = [];
-  if (!snapshot || !units.length) {
-    labels.push({ x: right, y: top, height: 28, text: `${name} · ${t("no prices (Options → Prices)")}`, muted: true });
-  } else {
-    const v = stashValue(slots, snapshot.values, units, snapshot.units, !!settings.value?.screenReadBest);
-    labels.push(...v.labels);
-    const total = v.total ? `${v.approx ? "~" : ""}${compactValue(v.total, units, snapshot.units)}` : t("nothing priced");
-    labels.push({ x: right, y: top, height: 28, text: `${name} · ${total}`, muted: false });
-    const left: string[] = [];
-    if (v.unreadable) left.push(t("{n} counts not read", { n: v.unreadable }));
-    if (v.unnamed) left.push(t("{n} unknown cells", { n: v.unnamed }));
-    if (v.unpriced) left.push(t("{n} without a price", { n: v.unpriced }));
-    const note = left.length ? `${t("Not counted")}: ${left.join(", ")}` : t("Experimental: a count may be misread");
-    labels.push({ x: right, y: top + 34, height: 22, text: note, muted: true });
-  }
+  const value = snapshot && units.length ? stashValue(slots, snapshot.values, units, snapshot.units, !!settings.value?.screenReadBest) : null;
+  const labels = value?.labels ?? [];
   debugLog(`stash: ${tab}, ${slots.length} cells, ${labels.length} labels`);
-  // Kept while this tab stays open (checked by the backend).
-  const watch = { x: Math.min(...slots.map((s) => s.x)), y: top, width: right - Math.min(...slots.map((s) => s.x)), height: Math.max(...slots.map((s) => s.y + s.size)) - top };
+  // Kept while this tab stays open (checked by the backend). With nothing to put on the cells,
+  // none: the list in the panel still goes once the stash closes.
+  const left = Math.min(...slots.map((s) => s.x));
+  const top = Math.min(...slots.map((s) => s.y));
+  const watch = { x: left, y: top, width: Math.max(...slots.map((s) => s.x + s.size)) - left, height: Math.max(...slots.map((s) => s.y + s.size)) - top };
   await invoke("show_labels", { session, labels, watch, names: [] }).catch(() => {});
+  return { tab: name, value, units, rates: snapshot?.units ?? {} };
 }
 
 /**
@@ -798,8 +802,18 @@ async function searchTrade() {
       <button :class="{ active: !mapView && !tradeMode }" @click="showTab('craft')">{{ t("Crafting") }}</button>
       <button v-if="tradeable" :class="{ active: !mapView && tradeMode }" @click="showTab('price')">{{ t("Price") }}</button>
     </nav>
+    <StashValueView
+      v-if="screenRead?.stash"
+      :tab="screenRead.stash.tab"
+      :value="screenRead.stash.value"
+      :units="screenRead.stash.units"
+      :rates="screenRead.stash.rates"
+      :has-item="!!item"
+      @back="closeScreenRead"
+      @layout="onLayout"
+    />
     <ScreenReadView
-      v-if="screenRead"
+      v-else-if="screenRead"
       :lines="screenRead.lines"
       :error="screenRead.error"
       :item="item ?? lastItem"

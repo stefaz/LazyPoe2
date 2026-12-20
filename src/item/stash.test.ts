@@ -41,7 +41,6 @@ describe("stashValue", () => {
     expect(v.labels.map((l) => [l.x, l.y, l.width, l.text])).toEqual([[10, 20, 86, "3 div"], [100, 20, 86, "50 ex"]]);
     expect(v.total).toBe(650);
     expect(v.approx).toBe(false);
-    expect([v.right, v.top]).toEqual([276, 20]);
   });
   it("keeps what it can't value out of the total, and counts it", () => {
     const v = stashValue(
@@ -58,6 +57,21 @@ describe("stashValue", () => {
     expect(v.total).toBe(21600);
     expect(v.approx).toBe(true);
     expect([v.unreadable, v.unnamed, v.unpriced]).toEqual([1, 1, 1]);
+    expect(v.unreadableRows).toEqual([{ name: "Divine Orb", price: 200 }]);
+    expect(v.unpricedRows).toEqual([{ name: "Unknown Splinter", count: 4 }]);
+    expect(v.unnamedCounts).toEqual([7]);
+  });
+  it("lists each priced item once, the most valuable first", () => {
+    const v = stashValue(
+      [slot("a", "Orb of Chance", 40), slot("b", "Divine Orb", 1), slot("c", "Exalted Orb", 5), slot("d", "Orb of Chance", 2, { approx: true })],
+      values, ["exalted"], rates,
+    );
+    expect(v.rows).toEqual([
+      { name: "Divine Orb", count: 1, price: 200, value: 200, approx: false },
+      { name: "Orb of Chance", count: 42, price: 0.5, value: 21, approx: true },
+      { name: "Exalted Orb", count: 5, price: 1, value: 5, approx: false },
+    ]);
+    expect(v.total).toBe(226);
   });
   it("makes the most valuable stack stand out when asked", () => {
     const slots = [slot("a", "Divine Orb", 1), slot("b", "Exalted Orb", 2)];
