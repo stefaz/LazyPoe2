@@ -78,16 +78,20 @@ pub fn show_labels(app: AppHandle, labels: Vec<Label>, watch: Area, names: Vec<S
         std::thread::spawn(move || {
             let mut missed = 0;
             while session_current(session) {
-                std::thread::sleep(std::time::Duration::from_millis(400));
+                std::thread::sleep(std::time::Duration::from_millis(250));
                 if !session_current(session) { return; }
-                let there = win::is_game_focused()
-                    && win::game_client_rect().is_some_and(|game| {
+                let look = if !win::is_game_focused() {
+                    stash::Look::Changed
+                } else {
+                    win::game_client_rect().map_or(stash::Look::Gone, |game| {
                         // The stash panel's side of the window only.
                         let width = ((game.height as f64 * 1000.0 / 1440.0) as i32).min(game.width);
-                        ocr::capture(win::Rect { width, ..game }).is_ok_and(|image| stash::still_there(&reference, &image))
-                    });
-                missed = if there { 0 } else { missed + 1 };
-                if missed >= 2 && session_current(session) { hide_labels(watcher); return; }
+                        ocr::capture(win::Rect { width, ..game }).map_or(stash::Look::Changed, |image| stash::look(&reference, &image))
+                    })
+                };
+                // Closed: at once. Changed: twice in a row, not for a passing tooltip.
+                missed = if look == stash::Look::Same { 0 } else { missed + 1 };
+                if (look == stash::Look::Gone || missed >= 2) && session_current(session) { hide_labels(watcher); return; }
             }
         });
         crate::debug::line("[labels] shown (stash tab)");

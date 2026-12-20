@@ -236,9 +236,24 @@ pub fn read(image: &Image) -> Option<(StashRead, Reference)> {
 /// left part is enough). Its cells' frames must still be there, and the counts of those not
 /// covered (a tooltip, the cursor) mostly unchanged: another tab of the same kind shows
 /// other counts. Nothing is read; it's only compared.
+#[cfg(test)]
 pub fn still_there(reference: &Reference, image: &Image) -> bool {
+    look(reference, image) == Look::Same
+}
+
+/// How the tab read looks now.
+#[derive(Debug, PartialEq)]
+pub enum Look {
+    Same,
+    /// Partly covered, or other counts: maybe a moment (a tooltip), maybe another tab.
+    Changed,
+    /// Hardly a cell of it left: the stash closed, or another kind of tab.
+    Gone,
+}
+
+pub fn look(reference: &Reference, image: &Image) -> Look {
     let a = assets();
-    let Some(layout) = a.layouts.get(reference.layout) else { return false };
+    let Some(layout) = a.layouts.get(reference.layout) else { return Look::Gone };
     let gray = to_gray(image);
     let (mut visible, mut changed) = (0, 0);
     for (i, &(rx, ry)) in layout.signature.iter().enumerate() {
@@ -253,7 +268,7 @@ pub fn still_there(reference: &Reference, image: &Image) -> bool {
     }
     let n = layout.signature.len();
     // A tooltip covers a part of the tab, rarely most of it.
-    visible * 10 >= n * 3 && changed * 10 < visible * 3
+    if visible * 10 < n { Look::Gone } else if visible * 10 >= n * 3 && changed * 10 < visible * 3 { Look::Same } else { Look::Changed }
 }
 
 /// How well the top of a frame of this size sits at (x, y), within FIXED_SLACK px. The price
@@ -627,8 +642,8 @@ fn read_count(a: &Assets, image: &Image, x: i32, y: i32, scale: f64, small: &mut
     // Tall enough for the counts at the largest text size.
     let rh = round(34.0 * glyphs::MAX_TEXT_SCALE * scale) as i32;
     if scale < 1.0 {
-        // Too small to cut the digits out cleanly: templates matched in place.
-        return match small::read_count(image, rx, ry, rw, rh, scale, small) {
+        // Too small to cut the digits out cleanly: templates matched in place, at their size.
+        return match small::read_count_at_template_size(image, rx, ry, rw, rh, scale, small) {
             Some(text) => parse_count(&text),
             None => (None, false),
         };
@@ -863,6 +878,6 @@ mod tests {
             println!("{} still there in: {there:?}", names[i]);
         }
         let blank = Image { width: 2560, height: 1440, pixels: vec![20; 2560 * 1440 * 4] };
-        assert!(refs.iter().all(|r| !still_there(r, &blank)));
+        assert!(refs.iter().all(|r| look(r, &blank) == Look::Gone));
     }
 }

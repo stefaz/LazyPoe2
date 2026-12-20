@@ -109,6 +109,37 @@ pub fn sets(scale: f64) -> std::sync::Arc<Vec<Set>> {
     sets
 }
 
+/// As `read_count`, the region first shrunk to the height the templates were taken at, when
+/// the window is taller: the templates then match as they are, not enlarged.
+pub fn read_count_at_template_size(image: &Image, rx: i32, ry: i32, rw: i32, rh: i32, scale: f64, ctx: &mut Context) -> Option<String> {
+    let native = template_scale();
+    if scale <= native { return read_count(image, rx, ry, rw, rh, scale, ctx); }
+    let k = native / scale;
+    let (w, h) = (rw.min(image.width - rx).max(1) as usize, rh.min(image.height - ry).max(1) as usize);
+    let (sw, sh) = ((round(w as f64 * k) as usize).max(1), (round(h as f64 * k) as usize).max(1));
+    let mut pixels = vec![255u8; sw * sh * 4];
+    for c in 0..3 {
+        let mut data = vec![0u8; w * h];
+        for y in 0..h {
+            for x in 0..w {
+                data[y * w + x] = image.pixels[(((ry as usize + y) * image.width as usize) + rx as usize + x) * 4 + c];
+            }
+        }
+        let small = resize_area(&Gray { width: w, height: h, data }, sw, sh);
+        for (i, v) in small.data.iter().enumerate() {
+            pixels[i * 4 + c] = *v;
+        }
+    }
+    let region = Image { width: sw as i32, height: sh as i32, pixels };
+    read_count(&region, 0, 0, sw as i32, sh as i32, native, ctx)
+}
+
+/// The window height / 1440 the templates were taken at.
+fn template_scale() -> f64 {
+    static SCALE: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *SCALE.get_or_init(|| serde_json::from_str::<SetsJson>(include_str!("assets/digits-1080.json")).map_or(0.75, |s| s.scale))
+}
+
 /// The count whose region (the cell's top left) starts at (rx, ry): the glyphs read, "" when
 /// none is drawn, None when a glyph-shaped blob is left unexplained (a glyph the templates
 /// don't match must not shorten the count).
