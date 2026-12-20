@@ -813,8 +813,11 @@ pub fn show_no_activate(window: &WebviewWindow) -> Result<(), String> {
 
 /// Like `show_no_activate`, and the mouse goes through it: the game keeps every click.
 pub fn show_click_through(window: &WebviewWindow) -> Result<(), String> {
+    show_no_activate(window)?;
+    // Once shown: a window created hidden has no GDK window yet, and tao stops the whole app
+    // on a click-through request for it (an unwrap). Requests run in order: shown first.
     let _ = window.set_ignore_cursor_events(true);
-    show_no_activate(window)
+    Ok(())
 }
 
 /// Shows again a window hidden by `hide_window`, without taking the focus.

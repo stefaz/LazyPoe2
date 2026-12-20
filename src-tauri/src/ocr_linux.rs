@@ -20,12 +20,21 @@ pub fn capture(area: Rect) -> Result<Image, String> {
     Ok(Image { width, height, pixels })
 }
 
-/// The image as a binary PPM (Tesseract reads it from its standard input).
-fn ppm(image: &Image) -> Vec<u8> {
-    let mut out = format!("P6\n{} {}\n255\n", image.width, image.height).into_bytes();
-    out.reserve((image.width * image.height * 3) as usize);
+/// The brightest colour channel above which a pixel is text.
+const TEXT_LIGHT: u8 = 150;
+
+/**
+ * The image as a binary PGM, black text on white, for Tesseract (it reads it from its standard
+ * input). The game writes light text on dark and often coloured backgrounds (a stash's tab list
+ * on green, orange or red, names on the floor): Tesseract's own binarisation loses most of it
+ * in a whole game window, and reads it once each pixel is black (its brightest channel above
+ * TEXT_LIGHT: text) or white. Faster too: the background's noise is gone.
+ */
+fn pgm(image: &Image) -> Vec<u8> {
+    let mut out = format!("P5\n{} {}\n255\n", image.width, image.height).into_bytes();
+    out.reserve((image.width * image.height) as usize);
     for [b, g, r, _] in image.pixels.as_chunks::<4>().0 {
-        out.extend_from_slice(&[*r, *g, *b]);
+        out.push(if (*b).max(*g).max(*r) > TEXT_LIGHT { 0 } else { 255 });
     }
     out
 }
@@ -103,7 +112,7 @@ pub fn read(image: &Image, game_language: &str, scale: u32, origin: (i32, i32)) 
     } else {
         image
     };
-    let bytes = ppm(source);
+    let bytes = pgm(source);
     let tsv = match tesseract(&bytes, language(game_language)) {
         // No French data installed: English still reads most of the modifiers' numbers and names.
         Err(_) if game_language == "fr" => tesseract(&bytes, "eng")?,
@@ -188,8 +197,10 @@ mod tests {
     }
 
     #[test]
-    fn ppm_is_rgb() {
-        let image = Image { width: 1, height: 1, pixels: vec![1, 2, 3, 255] };
-        assert_eq!(ppm(&image), b"P6\n1 1\n255\n\x03\x02\x01".to_vec());
+    fn light_text_becomes_black_on_white() {
+        // BGRA: light grey text, beige text on a green tab, a dark background, a mid green.
+        let pixels = [[200, 200, 200, 255], [120, 190, 210, 255], [20, 25, 30, 255], [40, 120, 30, 255]].concat();
+        let image = Image { width: 4, height: 1, pixels };
+        assert_eq!(pgm(&image), b"P5\n4 1\n255\n\x00\x00\xff\xff".to_vec());
     }
 }
