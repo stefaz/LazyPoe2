@@ -21,6 +21,10 @@ const isOverlay = view === "overlay";
    contrasts on --bg (WCAG): text about 15:1, text-2 11:1, text-3 7:1, text-4 5.5:1 (help and
    hints: 4.5:1 or more on every surface); --control 3.5:1 or more, the boundary of buttons,
    boxes and chips; --line, separators only (decorative). Slate is the default. */
+/* Every scheme is dark: the browser's own controls too (drop-down boxes, number arrows). Without
+   it WebKitGTK draws them light, from a light GTK theme (the AppImage's Adwaita), and the light
+   text of a drop-down's chosen value can't be read. */
+:root { color-scheme: dark; }
 :root, [data-theme="slate"] {
   --bg: #101318;
   --bg-rgb: 16, 19, 24;
