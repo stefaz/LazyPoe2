@@ -219,7 +219,7 @@ fn screen_read(app: &AppHandle) {
         debug::line("[ocr] ignored: a screen read is already in progress");
         return;
     };
-    let session = labels::begin_session();
+    let session = labels::begin_read(app);
     let Some(game) = win::game_client_rect() else {
         debug::line("[ocr] ignored: no game window");
         return;
@@ -241,7 +241,12 @@ fn screen_read(app: &AppHandle) {
         overlay::show_after_capture(&app, &hidden);
         // Small game text reads better enlarged: twice up to 1600 px high.
         let scale = if game.height <= 1600 { 2 } else { 1 };
-        let read = image.and_then(|image| ocr::read_both(&image, "en", scale, (game.left, game.top)));
+        let read = image.and_then(|image| {
+            let lines = ocr::read_both(&image, "en", scale, (game.left, game.top));
+            // Kept for the labels: the look they belong to.
+            labels::remember_read(session, image, game.left, game.top);
+            lines
+        });
         drop(busy);
         let window = overlay::current_label(&app);
         let event = match read {

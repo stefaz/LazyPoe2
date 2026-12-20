@@ -3,6 +3,7 @@
 //! the screen. Nothing is sent to the game.
 
 use serde::{Deserialize, Serialize};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize};
 
@@ -66,11 +67,13 @@ pub fn show_labels(app: AppHandle, labels: Vec<Label>, watch: Area, names: Vec<S
     // and every click.
     win::show_click_through(&window)?;
     let watcher = app.clone();
+    let area = win::Rect { left: watch.x, top: watch.y, width: watch.width, height: watch.height };
+    // Linux: the read's own picture of the area, the screen the labels belong to (our captures
+    // never contain our windows), so a page changed before the labels came closes them too.
+    // Otherwise the first look with the labels drawn: a label beside a short line lies inside
+    // the area, and a look taken before them would count them as a change.
+    let mut reference = if cfg!(target_os = "linux") { read_reference(session, area) } else { None };
     std::thread::spawn(move || {
-        let area = win::Rect { left: watch.x, top: watch.y, width: watch.width, height: watch.height };
-        // The look with the labels drawn: a label beside a short line lies inside the area, so a
-        // look taken before them would count them as a change and close them at once.
-        let mut reference: Option<Vec<u8>> = None;
         let mut changed = 0;
         while session_current(session) {
             std::thread::sleep(std::time::Duration::from_millis(250));
@@ -89,11 +92,65 @@ pub fn show_labels(app: AppHandle, labels: Vec<Label>, watch: Area, names: Vec<S
 pub fn hide_labels(app: AppHandle) {
     begin_session();
     let _ = app.emit("ocr-cancelled", ());
+    clear(&app);
+}
+
+/// A new screen read: the previous one's labels go now. Left on screen, the capture would hide
+/// them and show them again, with nothing left to watch them (their session over): for good.
+pub fn begin_read(app: &AppHandle) -> u64 {
+    let session = begin_session();
+    clear(app);
+    session
+}
+
+/// The labels window hidden and emptied, and the last read's picture let go.
+fn clear(app: &AppHandle) {
+    *READ.lock().unwrap_or_else(|e| e.into_inner()) = None;
     if let Some(window) = app.get_webview_window(LABELS) {
         win::hide_window(&window);
         let _ = app.emit_to(LABELS, "labels", LabelsEvent { labels: Vec::new(), watch: None, names: Vec::new() });
         crate::debug::line("[labels] hidden");
     }
+}
+
+/// The last screen read's picture: its session, the picture and its top left on screen.
+static READ: Mutex<Option<(u64, ocr::Image, i32, i32)>> = Mutex::new(None);
+
+/// Kept until its labels are shown (or another read starts): their reference look.
+pub fn remember_read(session: u64, image: ocr::Image, left: i32, top: i32) {
+    if session_current(session) {
+        *READ.lock().unwrap_or_else(|e| e.into_inner()) = Some((session, image, left, top));
+    }
+}
+
+/// The area's look in that session's read, when it was kept.
+fn read_reference(session: u64, area: win::Rect) -> Option<Vec<u8>> {
+    let read = READ.lock().unwrap_or_else(|e| e.into_inner()).take()?;
+    let (kept, image, left, top) = read;
+    (kept == session).then(|| signature(&crop(&image, left, top, area)))
+}
+
+/// This area of a picture whose top left is at (left, top) on screen; black outside it, as a
+/// capture past the game window's edge.
+fn crop(image: &ocr::Image, left: i32, top: i32, area: win::Rect) -> ocr::Image {
+    let (width, height) = (area.width.max(0), area.height.max(0));
+    let mut pixels = vec![0u8; (width * height * 4) as usize];
+    for y in 0..height {
+        let from_y = area.top - top + y;
+        if from_y < 0 || from_y >= image.height {
+            continue;
+        }
+        for x in 0..width {
+            let from_x = area.left - left + x;
+            if from_x < 0 || from_x >= image.width {
+                continue;
+            }
+            let from = ((from_y * image.width + from_x) * 4) as usize;
+            let to = ((y * width + x) * 4) as usize;
+            pixels[to..to + 4].copy_from_slice(&image.pixels[from..from + 4]);
+        }
+    }
+    ocr::Image { width, height, pixels }
 }
 
 #[derive(Serialize)]
@@ -161,6 +218,16 @@ mod lifecycle_tests {
         assert!(!looks_the_same(&mut reference, Some(vec![10, 10])));
         assert!(!looks_the_same(&mut reference, None));
         assert_eq!(reference, Some(vec![90, 90]));
+    }
+    #[test]
+    fn crops_an_area_of_the_read_by_screen_position() {
+        // A 3 × 2 picture whose top left is at (100, 50); each pixel's blue is its index.
+        let pixels = (0..6u8).flat_map(|i| [i, 0, 0, 255]).collect();
+        let image = ocr::Image { width: 3, height: 2, pixels };
+        let area = win::Rect { left: 101, top: 50, width: 3, height: 2 };
+        let blue: Vec<u8> = crop(&image, 100, 50, area).pixels.chunks(4).map(|p| p[0]).collect();
+        // Columns 1 and 2, then black past the picture's right edge.
+        assert_eq!(blue, vec![1, 2, 0, 4, 5, 0]);
     }
     #[test]
     fn a_closed_session_cannot_publish_late_results() {
