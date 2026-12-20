@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::io::Write;
+use std::path::PathBuf;
 use std::process::Stdio;
 
 use super::{Image, Line, enlarge};
@@ -29,11 +30,35 @@ fn ppm(image: &Image) -> Vec<u8> {
     out
 }
 
+/**
+ * The user's own folder of Tesseract language data ($XDG_DATA_HOME/tessdata, by default
+ * ~/.local/share/tessdata), when it has this language: for systems whose Tesseract can't be
+ * given more languages (SteamOS ships it with Afrikaans alone, on a read-only system).
+ */
+fn user_tessdata(language: &str) -> Option<PathBuf> {
+    let data = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))?;
+    let dir = data.join("tessdata");
+    dir.join(format!("{language}.traineddata")).is_file().then_some(dir)
+}
+
+/// The error Tesseract gives without the language's data ("Failed loading language 'eng'").
+fn missing_language(stderr: &str) -> bool {
+    stderr.contains("Failed loading language") || stderr.contains("couldn't load any languages")
+}
+
 /// Runs Tesseract on the image and returns its TSV output.
 fn tesseract(image: &[u8], language: &str) -> Result<String, String> {
     // The desktop's environment: the system's Tesseract fails with the AppImage's libraries.
-    let mut child = crate::external::host_command("tesseract")
-        .args(["stdin", "stdout", "-l", language, "--psm", "11", "tsv"])
+    let mut command = crate::external::host_command("tesseract");
+    if let Some(dir) = user_tessdata(language) {
+        command.arg("--tessdata-dir").arg(dir);
+    }
+    let mut child = command
+        // The TSV output set directly, not by its config file: a --tessdata-dir has none.
+        .args(["stdin", "stdout", "-l", language, "--psm", "11", "-c", "tessedit_create_tsv=1"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -52,6 +77,11 @@ fn tesseract(image: &[u8], language: &str) -> Result<String, String> {
     let _ = writer.join();
     if !output.status.success() {
         let error = String::from_utf8_lossy(&output.stderr);
+        if missing_language(&error) {
+            return Err(format!(
+                "Tesseract has no {language} language data: install it (tesseract-ocr-{language} on Debian/Ubuntu, tesseract-data-{language} on Arch), or put {language}.traineddata in ~/.local/share/tessdata (SteamOS)."
+            ));
+        }
         return Err(format!("Text recognition failed: {}", error.lines().last().unwrap_or("Tesseract stopped")));
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
@@ -133,6 +163,14 @@ fn lines(tsv: &str, scale: i32, origin: (i32, i32)) -> Vec<Line> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tells_missing_language_data_from_other_failures() {
+        // SteamOS's Tesseract, which has Afrikaans data only.
+        let steamos = "Error opening data file /usr/share/tessdata/eng.traineddata\nPlease make sure the TESSDATA_PREFIX environment variable is set to your \"tessdata\" directory.\nFailed loading language 'eng'\nTesseract couldn't load any languages!\nCould not initialize tesseract.\n";
+        assert!(missing_language(steamos));
+        assert!(!missing_language("Error in pixReadStream: Unknown format: no pix returned\n"));
+    }
 
     #[test]
     fn groups_words_into_lines() {
