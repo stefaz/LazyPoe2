@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Price labels over the game, at the right of each line a screen read priced (the Runeshape
-// tome's runes…). The mouse goes through. Kept while those names are still on screen: a cheap
+// tome's runes…), or on each cell of a stash tab read. The mouse goes through. Kept while those names are still on screen: a cheap
 // look at their area every 150 ms (no text read) notices at once that it changed; then, or
 // every 2 s anyway, the area is read again and the labels go once the names are gone.
 import { onMounted, onUnmounted, ref } from "vue";
@@ -19,6 +19,9 @@ interface Label {
   live?: boolean;
   /** The most expensive line: in the chosen colour. */
   best?: boolean;
+  /** On a stash cell (x, y its top left, width × height its size): at its bottom. */
+  cell?: boolean;
+  width?: number;
 }
 interface Area {
   x: number;
@@ -69,8 +72,10 @@ onUnmounted(() => {
       v-for="(l, i) in labels"
       :key="i"
       class="tag"
-      :class="{ muted: l.muted, best: l.best }"
-      :style="{ '--best': bestColor, left: `${l.x / dpr() + 10}px`, top: `${(l.y + l.height / 2) / dpr()}px` }"
+      :class="{ muted: l.muted, best: l.best, cell: l.cell }"
+      :style="l.cell
+        ? { '--best': bestColor, left: `${(l.x + (l.width ?? 0) / 2) / dpr()}px`, top: `${(l.y + l.height) / dpr() - 3}px`, maxWidth: `${(l.width ?? 0) / dpr() + 6}px` }
+        : { '--best': bestColor, left: `${l.x / dpr() + 10}px`, top: `${(l.y + l.height / 2) / dpr()}px` }"
       ><template v-if="l.live"><span class="dot" :class="{ reading }" aria-hidden="true"></span><b class="on">OCR ON</b> · </template>{{ l.text }}</span
     >
   </div>
@@ -106,4 +111,14 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
 .on { color: #3ddc84; font-weight: 700; }
 .tag.best { color: var(--best); border-color: var(--best); box-shadow: 0 0 8px var(--best); }
 .tag.muted { color: var(--text-4); border-color: var(--line-strong); font-weight: 400; font-size: 0.85rem; }
+/* A stash cell's stack value: small, at the cell's bottom, inside it. */
+.tag.cell {
+  transform: translate(-50%, -100%);
+  padding: 0 0.25rem;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tag.cell.muted { font-size: 0.68rem; }
 </style>

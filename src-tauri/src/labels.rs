@@ -12,7 +12,7 @@ static SESSION: AtomicU64 = AtomicU64::new(0);
 pub fn begin_session() -> u64 { SESSION.fetch_add(1, Ordering::SeqCst) + 1 }
 pub fn session_current(session: u64) -> bool { SESSION.load(Ordering::SeqCst) == session }
 
-use crate::{ocr, win};
+use crate::{ocr, stash, win};
 
 pub const LABELS: &str = "labels";
 
@@ -32,6 +32,11 @@ pub struct Label {
     /// The most expensive line of the list: drawn in the chosen colour.
     #[serde(default)]
     pub best: bool,
+    /// On a stash cell (x, y its top left, `width` × `height` its size): at its bottom.
+    #[serde(default)]
+    pub cell: bool,
+    #[serde(default)]
+    pub width: i32,
 }
 
 /// The screen area to read again, in screen pixels.
@@ -67,6 +72,27 @@ pub fn show_labels(app: AppHandle, labels: Vec<Label>, watch: Area, names: Vec<S
     // and every click.
     win::show_click_through(&window)?;
     let watcher = app.clone();
+    // A stash tab's prices: kept while that tab is open, its look checked cell by cell (a
+    // tooltip over the tab doesn't close them).
+    if let Some(reference) = take_stash(session) {
+        std::thread::spawn(move || {
+            let mut missed = 0;
+            while session_current(session) {
+                std::thread::sleep(std::time::Duration::from_millis(400));
+                if !session_current(session) { return; }
+                let there = win::is_game_focused()
+                    && win::game_client_rect().is_some_and(|game| {
+                        // The stash panel's side of the window only.
+                        let width = ((game.height as f64 * 1000.0 / 1440.0) as i32).min(game.width);
+                        ocr::capture(win::Rect { width, ..game }).is_ok_and(|image| stash::still_there(&reference, &image))
+                    });
+                missed = if there { 0 } else { missed + 1 };
+                if missed >= 2 && session_current(session) { hide_labels(watcher); return; }
+            }
+        });
+        crate::debug::line("[labels] shown (stash tab)");
+        return Ok(());
+    }
     let area = win::Rect { left: watch.x, top: watch.y, width: watch.width, height: watch.height };
     // Linux: the read's own picture of the area, the screen the labels belong to (our captures
     // never contain our windows), so a page changed before the labels came closes them too.
@@ -106,11 +132,27 @@ pub fn begin_read(app: &AppHandle) -> u64 {
 /// The labels window hidden and emptied, and the last read's picture let go.
 fn clear(app: &AppHandle) {
     *READ.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    *STASH.lock().unwrap_or_else(|e| e.into_inner()) = None;
     if let Some(window) = app.get_webview_window(LABELS) {
         win::hide_window(&window);
         let _ = app.emit_to(LABELS, "labels", LabelsEvent { labels: Vec::new(), watch: None, names: Vec::new() });
         crate::debug::line("[labels] hidden");
     }
+}
+
+/// The stash tab a screen read found, until its labels are shown.
+static STASH: Mutex<Option<(u64, stash::Reference)>> = Mutex::new(None);
+
+/// Kept for the labels of that read: they stay while the tab does.
+pub fn remember_stash(session: u64, reference: stash::Reference) {
+    if session_current(session) {
+        *STASH.lock().unwrap_or_else(|e| e.into_inner()) = Some((session, reference));
+    }
+}
+
+fn take_stash(session: u64) -> Option<stash::Reference> {
+    let kept = STASH.lock().unwrap_or_else(|e| e.into_inner()).take()?;
+    (kept.0 == session).then_some(kept.1)
 }
 
 /// The last screen read's picture: its session, the picture and its top left on screen.

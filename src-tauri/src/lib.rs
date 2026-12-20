@@ -13,6 +13,7 @@ mod ocr;
 mod overlay;
 mod prices;
 mod settings;
+mod stash;
 mod supporter;
 mod trade;
 mod trade_session;
@@ -192,6 +193,15 @@ struct ScreenReadEvent {
     auto: bool,
 }
 
+/// A special stash tab found by the screen read: its cells, in screen pixels.
+#[derive(Clone, serde::Serialize)]
+struct StashReadEvent {
+    session: u64,
+    tab: String,
+    slots: Vec<stash::Slot>,
+    window: String,
+}
+
 /// The list under the price labels changed (a new stash page; Options → Experimental, "read
 /// again"): only that part of the screen read again, without the key. Only while the game is in
 /// front; nothing is sent to the game. The labels sit right of it, so they aren't read.
@@ -239,6 +249,24 @@ fn screen_read(app: &AppHandle) {
         }
         let image = ocr::capture(game);
         overlay::show_after_capture(&app, &hidden);
+        // A special stash tab open (Currency, Essence, Runes…): its cells and their counts,
+        // no text to read.
+        let image = match image.map(|image| (stash::read(&image), image)) {
+            Ok((Some((read, reference)), _)) => {
+                drop(busy);
+                let counted = read.slots.iter().filter(|s| s.count.is_some_and(|c| c > 0)).count();
+                log::line(format!("Screen read: stash tab {} ({}), {counted} stacks of {} cells, in {} ms.", read.tab, read.method, read.slots.len(), start.elapsed().as_millis()));
+                labels::remember_stash(session, reference);
+                let slots = read.slots.into_iter().map(|s| stash::Slot { x: s.x + game.left, y: s.y + game.top, ..s }).collect();
+                let window = overlay::current_label(&app);
+                if labels::session_current(session) && win::is_game_focused() && settings::current(&app).screen_read {
+                    let _ = app.emit("stash-read", StashReadEvent { session, tab: read.tab, slots, window });
+                }
+                return;
+            }
+            Ok((None, image)) => Ok(image),
+            Err(e) => Err(e),
+        };
         // Small game text reads better enlarged: twice up to 1600 px high.
         let scale = if game.height <= 1600 { 2 } else { 1 };
         let read = image.and_then(|image| {

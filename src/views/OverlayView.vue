@@ -13,6 +13,7 @@ import { isMapItem } from "../item/map-check";
 import { profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
 import { inList, matchNames, matchScreen, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
+import { compactValue, stashValue, type StashSlot } from "../item/stash";
 import { screenFamilies } from "../item/screen-families";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
@@ -468,6 +469,15 @@ onMounted(async () => {
     }),
   );
   unlisteners.push(
+    // A special stash tab on screen (Alt + B): each stack's value on its cell, the total beside.
+    await listen<{ session: number; tab: string; slots: StashSlot[]; window: string }>("stash-read", async ({ payload }) => {
+      if (!forMe(payload.window)) return;
+      ocrRevision++;
+      await showStashLabels(payload.tab, payload.slots, payload.session);
+      closeScreenRead(true);
+    }),
+  );
+  unlisteners.push(
     await listen<ItemCopyEvent>("item-copy", ({ payload }) => {
       if (!forMe(payload.window)) return;
       screenRead.value = null;
@@ -581,6 +591,42 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
     // A rejected label session must never fall back to reopening the OCR panel.
     return true;
   }
+}
+
+/** The special stash tabs' names, by layout. */
+const STASH_TABS: Record<string, string> = {
+  currency: "Currency", fragments: "Fragments", abyss: "Abyss", ritual: "Ritual", essence: "Essences", breach: "Breach",
+  expedition: "Expedition", delirium: "Delirium", socketables_runes: "Runes", socketables_kalguuran: "Kalguuran runes",
+  socketables_augments: "Augments", socketables_soulcores: "Soul cores", socketables_idols: "Idols",
+};
+
+/** A stash tab read on screen: each stack's value on its cell, and the tab's total beside it. */
+async function showStashLabels(tab: string, slots: StashSlot[], session: number) {
+  if (!slots.length) return;
+  const snapshot = prices.snapshot;
+  const units = settings.value?.prices?.enabled ? settings.value.prices.units : [];
+  const name = t(STASH_TABS[tab] ?? "Stash tab");
+  const right = Math.max(...slots.map((s) => s.x + s.size));
+  const top = Math.min(...slots.map((s) => s.y));
+  const labels: { x: number; y: number; height: number; width?: number; text: string; muted: boolean; best?: boolean; cell?: boolean }[] = [];
+  if (!snapshot || !units.length) {
+    labels.push({ x: right, y: top, height: 28, text: `${name} · ${t("no prices (Options → Prices)")}`, muted: true });
+  } else {
+    const v = stashValue(slots, snapshot.values, units, snapshot.units, !!settings.value?.screenReadBest);
+    labels.push(...v.labels);
+    const total = v.total ? `${v.approx ? "~" : ""}${compactValue(v.total, units, snapshot.units)}` : t("nothing priced");
+    labels.push({ x: right, y: top, height: 28, text: `${name} · ${total}`, muted: false });
+    const left: string[] = [];
+    if (v.unreadable) left.push(t("{n} counts not read", { n: v.unreadable }));
+    if (v.unnamed) left.push(t("{n} unknown cells", { n: v.unnamed }));
+    if (v.unpriced) left.push(t("{n} without a price", { n: v.unpriced }));
+    const note = left.length ? `${t("Not counted")}: ${left.join(", ")}` : t("Experimental: a count may be misread");
+    labels.push({ x: right, y: top + 34, height: 22, text: note, muted: true });
+  }
+  debugLog(`stash: ${tab}, ${slots.length} cells, ${labels.length} labels`);
+  // Kept while this tab stays open (checked by the backend).
+  const watch = { x: Math.min(...slots.map((s) => s.x)), y: top, width: right - Math.min(...slots.map((s) => s.x)), height: Math.max(...slots.map((s) => s.y + s.size)) - top };
+  await invoke("show_labels", { session, labels, watch, names: [] }).catch(() => {});
 }
 
 /**
