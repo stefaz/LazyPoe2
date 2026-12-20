@@ -211,6 +211,7 @@ export function matchNames(lines: ScreenLine[], names: string[]): NameMatch[] {
   const found: NameMatch[] = [];
   for (const line of [...lines].sort((a, b) => a.y - b.y || a.x - b.x)) {
     const text = cleanOcr(line.text);
+    const gemKind = /^\s*(skill|support)\s*[:;]/i.exec(text)?.[1].toLowerCase();
     const shape = nameShape(text);
     if (shape.length < 4) continue;
     const words = shape.split(" ");
@@ -218,6 +219,10 @@ export function matchNames(lines: ScreenLine[], names: string[]): NameMatch[] {
     const inLine = numbers(text.replace(/\d+\s*[x×]\s|\b[x×]\s*\d+/gi, " "));
     let best: { name: string; score: number; rank: number } | undefined;
     for (const n of known) {
+      const knownKind = /^\s*(skill|support)\s*[:;]/i.exec(n.name)?.[1].toLowerCase();
+      // List reward prefixes identify a different item kind, not a fuzzy currency/rune name.
+      // Full prefixed names remain usable by the labels' visibility tracker.
+      if ((gemKind || knownKind) && gemKind !== knownKind) continue;
       // A number in the name (a gem's level) must be the line's: "Level 19" isn't "Level 12".
       if (n.numbers.some((d) => !inLine.includes(d))) continue;
       let score = similarity(shape, n.shape);

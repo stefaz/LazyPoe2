@@ -23,7 +23,13 @@ export type CurrencyId =
   | "chance"
   | "essence"
   | "desecrate"
-  | "reforge";
+  | "reforge"
+  | "alloy"
+  | "emotion"
+  | "whetstone"
+  | "scrap"
+  | "etcher"
+  | "bauble";
 export type Grade = "normal" | "greater" | "perfect" | "gnawed" | "preserved" | "ancient" | "upgrading" | "bloodmark";
 
 /** Currencies ticked by default until the user picks their own in the options: the basic orbs that only add, no Chaos Orb (same list as settings.rs). */
@@ -59,6 +65,12 @@ const tiered = (greater: number, perfect: number): GradeDef[] => [
 ];
 
 export const CURRENCIES: CurrencyDef[] = [
+  { id: "whetstone", name: "Blacksmith's Whetstone", effect: "Improves the quality of a martial weapon", icon: iconByName("Blacksmith's Whetstone") },
+  { id: "scrap", name: "Armourer's Scrap", effect: "Improves the quality of an armour", icon: iconByName("Armourer's Scrap") },
+  { id: "etcher", name: "Arcanist's Etcher", effect: "Improves the quality of a wand, staff or sceptre", icon: iconByName("Arcanist's Etcher") },
+  { id: "bauble", name: "Glassblower's Bauble", effect: "Improves the quality of a flask", icon: iconByName("Glassblower's Bauble") },
+  { id: "alloy", name: "Alloys", effect: "Replaces a random modifier on a Rare item with a guaranteed modifier", icon: iconByName("Adaptive Alloy") },
+  { id: "emotion", name: "Liquid Emotions", effect: "Replaces a random modifier on a Rare basic jewel with a guaranteed Crafted modifier", icon: iconByName("Liquid Disgust") },
   {
     id: "transmute",
     name: "Orb of Transmutation",
@@ -223,11 +235,20 @@ const OMENS_BY_CURRENCY: Partial<Record<CurrencyId, string[]>> = {
   chaos: ["Sinistral Erasure", "Dextral Erasure", "Whittling"],
   annul: ["Sinistral Annulment", "Dextral Annulment", "Greater Annulment", "Light"],
   essence: ["Sinistral Crystallisation", "Dextral Crystallisation"],
+  alloy: ["Sinistral Crystallisation", "Dextral Crystallisation"],
   desecrate: ["Sinistral Necromancy", "Dextral Necromancy", "the Sovereign", "the Liege", "the Blackblooded", "Abyssal Echoes", "Putrefaction"],
   divine: ["Sanctification", "the Blessed"],
   vaal: ["Corruption"],
   chance: ["Chance", "the Ancients"],
 };
+
+/** GGG 0.3.0 / 0.4.0: no longer obtainable. Keep legacy definitions for old items. */
+const LEGACY_OMENS = new Set([
+  "Omen of Greater Annulment", "Omen of Dextral Alchemy", "Omen of Sinistral Alchemy",
+  "Omen of Dextral Coronation", "Omen of Sinistral Coronation",
+  "Omen of Homogenising Coronation", "Omen of Homogenising Exaltation",
+  "Omen of Corruption",
+]);
 
 export interface OmenDef {
   name: string;
@@ -237,11 +258,11 @@ export interface OmenDef {
 }
 
 /** Omens that apply to a currency. */
-export function omensFor(id: CurrencyId, itemClass?: string): OmenDef[] {
+export function omensFor(id: CurrencyId, itemClass?: string, legacy = false): OmenDef[] {
   const omens = modData.omens;
   return (OMENS_BY_CURRENCY[id] ?? [])
     .map((short) => `Omen of ${short}`)
-    .filter((name) => omens[name] && omenFits(id, name, itemClass))
+    .filter((name) => (legacy || !LEGACY_OMENS.has(name)) && omens[name] && omenFits(id, name, itemClass))
     .map((name) => ({
       name,
       effect: omens[name].replace(/^While this item is active in your inventory,? ?/, ""),
@@ -307,6 +328,7 @@ export interface CurrencyOutcome {
 
 export interface EssenceOption {
   name: string;
+  category?: "essence" | "alloy" | "emotion";
   icon: string;
   tier: EssenceDef["tier"];
   text: string;
@@ -435,6 +457,20 @@ export function applyCurrency(
   let removal: Pick<CurrencyOutcome, "removable" | "removal" | "removeChance"> = {};
 
   switch (id) {
+    case "whetstone":
+    case "scrap":
+    case "etcher":
+    case "bauble": {
+      const targets: Record<string, string[]> = {
+        whetstone: ["One Hand Sword", "Two Hand Sword", "One Hand Axe", "Two Hand Axe", "One Hand Mace", "Two Hand Mace", "Claw", "Dagger", "Spear", "Flail", "Warstaff", "Talisman", "Bow", "Crossbow", "TrapTool"],
+        scrap: ARMOUR_CLASSES,
+        etcher: ["Wand", "Staff", "Sceptre"],
+        bauble: ["LifeFlask", "ManaFlask"],
+      };
+      if (!ctx.itemClass || !targets[id].includes(ctx.itemClass)) return fail("This currency can't be used on this item.");
+      if ((item.quality ?? 0) >= 20) return fail("Quality currency cannot raise this item above 20% quality.");
+      return only("Improves quality up to 20%. The amount per use depends on the item level; it does not add or remove affixes.");
+    }
     case "divine":
       if (item.rarity === "Normal" || item.mods.length === 0) return fail("No modifier to reroll.");
       if (omen("the Blessed")) return only("Rerolls only the values of the implicit modifiers.");
@@ -481,24 +517,34 @@ export function applyCurrency(
       return only(
         omen("Chance") ? "Turns the item into a Unique of this base; the item is not destroyed." : "Turns the item into a Unique of this base, or destroys it.",
       );
+    case "alloy":
+    case "emotion":
     case "essence": {
+      if (id !== "essence" && item.rarity !== "Rare") return fail("Needs a Rare item.");
+      if (id !== "essence" && item.mods.some(m => m.qualifier?.includes("Crafted")))
+        return only("A Crafted modifier is already present. This replacement is not modelled; check the game's crafting restrictions.");
       if (item.rarity !== "Magic" && item.rarity !== "Rare") return fail("Needs a Magic or Rare item.");
       // Lesser to Greater essences turn the Magic item Rare.
       if (!canBeRare(item)) return fail(NOT_RARE);
       const magic = item.rarity === "Magic";
       const essences: EssenceOption[] = [];
       for (const e of ctx.essences ?? []) {
+        if ((e.category ?? "essence") !== id) continue;
         if (MAGIC_ESSENCE_TIERS.includes(e.tier) !== magic) continue;
         for (const t of e.targets) {
-          if (ctx.itemClass && t.classes.includes(ctx.itemClass))
-            essences.push({ name: e.name, icon: iconByName(e.name), tier: e.tier, text: t.text, kind: t.kind });
+          if (ctx.itemClass && t.classes.includes(ctx.itemClass) && (!t.bases || t.bases.includes(possible.baseName)))
+            essences.push({ name: e.name, category: e.category, icon: iconByName(e.name), tier: e.tier, text: t.text, kind: t.kind });
         }
       }
-      if (essences.length === 0) return fail(`No ${magic ? "" : "Perfect or Corrupted "}essence applies to this item.`);
+      if (essences.length === 0) return fail(id === "essence" ? `No ${magic ? "" : "Perfect or Corrupted "}essence applies to this item.` : "This currency can't be used on this item.");
       if (magic) return only("Turns the item Rare and adds the guaranteed modifier.", { essences });
-      const side = omen("Sinistral Crystallisation") ? "prefix" : omen("Dextral Crystallisation") ? "suffix" : undefined;
+      const side = id !== "emotion" && omen("Sinistral Crystallisation") ? "prefix" : id !== "emotion" && omen("Dextral Crystallisation") ? "suffix" : undefined;
       const mods = removableAffixes((m) => !side || m.kind === side);
       if (mods.length === 0) return fail(side ? `No ${side} modifier to remove.` : "No modifier to remove.");
+      if (id !== "essence") return only("Then adds the guaranteed modifier.", {
+        essences, destructive: true, removable: mods,
+        removal: "Removes a random eligible non-Fractured modifier. Exact outcome probabilities are not available.",
+      });
       return only("Then adds the guaranteed modifier.", { essences, destructive: true, ...randomRemoval(mods, sideWords(side)) });
     }
     case "desecrate": {

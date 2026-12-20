@@ -7,6 +7,7 @@ import type { Defences, ParsedItem } from "./parser";
 import { findBaseName, type ModData, type TradeStatIds } from "./possible-mods";
 import { ELEMENTS, weaponDps, type Element, type Range } from "./weapon";
 import type { SaleType } from "../settings";
+import { gemQuery } from "./gem-trade";
 
 export const TRADE_SITE = "https://www.pathofexile.com/trade2/search/poe2";
 
@@ -575,6 +576,7 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
 
 /** The trade site search for the ticked rows. */
 export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions, item: ParsedItem): object {
+  if(item.gem)return gemQuery(item,SALE_TYPES.some(s=>s.id===options.saleType)?options.saleType:DEFAULT_TRADE_OPTIONS.saleType);
   const filters: object[] = [];
   const either: object[] = [];
   const equipment: Record<string, { min?: number; max?: number }> = {};

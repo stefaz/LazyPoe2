@@ -187,20 +187,57 @@ pub fn import_apply(app: AppHandle, apply: bool) -> Result<(), String> {
     if !apply {
         return Ok(());
     }
-    settings::update(&app, |s| {
+    settings::update_with_write(&app, |s| {
         *s = merged(s, &backup)?;
         Ok(())
+    }, |next| {
+        let Some(id) = login_to_apply(&backup) else { return settings::persist(&app, next); };
+        let previous = crate::trade_session::get(&app);
+        import_transaction(
+            || crate::trade_session::store(&app, Some(id.to_string())),
+            || settings::persist(&app, next),
+            || crate::trade_session::store(&app, previous),
+        )
     })?;
-    if let Some(id) = login_to_apply(&backup) {
-        crate::trade_session::store(&app, Some(id.to_string()))?;
-    }
     crate::log::line(format!("Settings imported ({}).", backup.kind));
+    Ok(())
+}
+
+fn import_transaction(session: impl FnOnce() -> Result<(), String>, settings: impl FnOnce() -> Result<(), String>, rollback: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+    session()?;
+    if let Err(error) = settings() {
+        return match rollback() {
+            Ok(()) => Err(error),
+            Err(_) => Err("Import failed and the previous login could not be restored. Check your saved login in Options.".into()),
+        };
+    }
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn import_failure_order_and_rollback() {
+        use std::cell::RefCell;
+        for (session_fails, settings_fails, rollback_fails, expected) in [
+            (true, false, false, vec!["session"]),
+            (false, true, false, vec!["session", "settings", "rollback"]),
+            (false, true, true, vec!["session", "settings", "rollback"]),
+            (false, false, false, vec!["session", "settings"]),
+        ] {
+            let calls = RefCell::new(Vec::new());
+            let result = import_transaction(
+                || { calls.borrow_mut().push("session"); if session_fails { Err("session failed".into()) } else { Ok(()) } },
+                || { calls.borrow_mut().push("settings"); if settings_fails { Err("settings failed".into()) } else { Ok(()) } },
+                || { calls.borrow_mut().push("rollback"); if rollback_fails { Err("synthetic failure".into()) } else { Ok(()) } },
+            );
+            assert_eq!(*calls.borrow(), expected);
+            assert_eq!(result.is_err(), session_fails || settings_fails);
+            if rollback_fails { assert!(result.unwrap_err().contains("could not be restored")); }
+        }
+    }
 
     fn profile(name: &str) -> MapProfile {
         MapProfile { name: name.into(), ..Default::default() }

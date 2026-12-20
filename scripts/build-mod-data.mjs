@@ -145,6 +145,13 @@ const TARGET_CLASSES = {
   Bow: ["Bow"],
   Crossbow: ["Crossbow"],
   Trap: ["TrapTool"],
+  Mace: ["One Hand Mace", "Two Hand Mace"],
+  Quarterstaff: ["Warstaff"],
+  Spear: ["Spear"],
+  Talisman: ["Talisman"],
+  Sword: ["One Hand Sword", "Two Hand Sword"],
+  Axe: ["One Hand Axe", "Two Hand Axe"],
+  Dagger: ["Dagger"],
   Staff: ["Staff"],
   Wand: ["Wand"],
   Focus: ["Focus"],
@@ -215,6 +222,32 @@ async function loadEssences() {
     essences.set(name, { name, tier, effect, targets });
   }
   if (essences.size < 50) throw new Error(`poe2db essences: only ${essences.size} found, page layout changed?`);
+  // Replacement crafts share the guaranteed-modifier display, but retain separate selectors
+  // and applicability rules. Never infer outputs from a currency name alone.
+  const replacements = new Map(Object.values(baseItems)
+    .filter(b => b.release_state === "released" && /Alloy$|^(?:Ancient )?(?:Concentrated |Diluted |Potent )?Liquid /.test(b.name ?? ""))
+    .filter(b => /Removes a random modif/.test(b.properties?.description ?? ""))
+    .map(b => [b.name, b]));
+  for (const [name, base] of replacements) {
+    const response = await fetch(`https://poe2db.tw/us/${name.replaceAll(" ", "_").replaceAll("'", "")}`, { signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error(`replacement craft ${name}: HTTP ${response.status}`);
+    const html = await response.text();
+    const targets = [];
+    for (const match of html.matchAll(/<div class="explicitMod">(.*?)<\/div>/gs)) {
+      const line = decodeHtml(match[1]);
+      const at = line.indexOf(": ");
+      if (at < 0) continue;
+      const phrase = line.slice(0, at);
+      const text = normalise(line.slice(at + 2));
+      const jewel = /^(Ruby|Emerald|Sapphire) (Prefix|Suffix)$/.exec(phrase);
+      const classes = jewel ? ["Jewel"] : [...new Set(phrase.split(/, | or /).flatMap(t => TARGET_CLASSES[t] ?? (t === "Jewel" || t === "Basic Jewel" ? ["Jewel"] : [])))];
+      if (!classes.length) continue;
+      const mod = modsByText.get(text);
+      targets.push({ classes, ...(jewel ? { bases: [(name.startsWith("Ancient ") ? "Time-Lost " : "") + jewel[1]] } : {}), text, kind: jewel ? jewel[2].toLowerCase() : mod?.generation_type ?? null, type: mod?.type ?? null });
+    }
+    if (!targets.length) throw new Error(`No guaranteed targets parsed for ${name}; review source layout`);
+    essences.set(name, { name, category: name.endsWith("Alloy") ? "alloy" : "emotion", tier: "corrupted", effect: cleanMarkup(base.properties.description), targets });
+  }
   return [...essences.values()];
 }
 
@@ -291,7 +324,7 @@ const omens = Object.fromEntries(
     .filter((b) => b.item_class === "Omen" && b.release_state === "released" && b.name?.startsWith("Omen of"))
     .map((b) => [b.name, cleanMarkup(b.properties?.description ?? "").replace(/\s+/g, " ").trim()]),
 );
-const icons = extractIcons(tradeStatic, (name) => name in omens || essences.some((e) => e.name === name) || BONE_NAME.test(name) || REFORGE_NAME.test(name));
+const icons = extractIcons(tradeStatic, (name) => ["Blacksmith's Whetstone", "Armourer's Scrap", "Arcanist's Etcher", "Glassblower's Bauble"].includes(name) || name in omens || essences.some((e) => e.name === name) || BONE_NAME.test(name) || REFORGE_NAME.test(name));
 
 // ---- French: base names, currency names and stat texts, from Exiled Exchange 2's data
 // (MIT licence, https://github.com/Kvan7/Exiled-Exchange-2), itself built from the game and the trade API.

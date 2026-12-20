@@ -11,9 +11,6 @@
     "allow-report-crash",
     "allow-log-message",
     "allow-get-settings",
-    "allow-read-region",
-    "allow-region-signature",
-    "allow-screen-reread",
     "allow-hide-labels"
   ]
 }

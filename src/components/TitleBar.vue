@@ -1,19 +1,21 @@
 <script setup lang="ts">
 // Title bar of the main window, which has no system frame (decorations: false).
 // Dragging the bar moves the window; double-clicking it maximises.
-import { onMounted, ref } from "vue";
+import { closeOptionsWindow } from "../options-window";
+import { computed, onMounted, ref } from "vue";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import icon from "../assets/app-icon.png";
 import { t } from "../i18n";
 
 defineProps<{ optionsOpen?: boolean; helpOpen?: boolean }>();
-defineEmits<{ toggleOptions: []; toggleHelp: [] }>();
+const emit = defineEmits<{ toggleOptions: []; toggleHelp: []; closing: [] }>();
 
 const edition = __EDITION__;
 const version = ref("");
+/** "Beta 1.2.3" on the beta branch, "1.2.3" on main; whichever part is missing is left out. */
+const release = computed(() => [edition, version.value].filter(Boolean).join(" "));
 onMounted(async () => {
-  if (edition) return;
   try {
     version.value = await getVersion();
   } catch {
@@ -37,22 +39,21 @@ async function unpin() {
   await win().setAlwaysOnTop(false);
 }
 async function close() {
-  await unpin();
-  await win().close();
+  await closeOptionsWindow(() => emit("closing"), unpin, () => win().close());
 }
 </script>
 
 <template>
   <header class="titlebar" data-tauri-drag-region>
     <img :src="icon" alt="" class="icon" data-tauri-drag-region />
-    <span class="title" data-tauri-drag-region>LazyPoe2<template v-if="edition || version"> - <button
+    <span class="title" data-tauri-drag-region>LazyPoe2<template v-if="release"> - <button
       type="button"
       class="release"
       :class="{ edition }"
       :title="t('What\'s new')"
       :aria-label="t('What\'s new')"
       @click="showWhatsNew"
-    >{{ edition || version }}</button></template></span>
+    >{{ release }}</button></template></span>
     <div class="buttons">
       <button
         class="help"
@@ -109,6 +110,7 @@ async function close() {
 button.release {
   display: inline; width: auto; height: auto; padding: 0 0.15em; margin: 0 -0.15em;
   font: inherit; letter-spacing: inherit; color: inherit; border-radius: 3px;
+  white-space: nowrap;
 }
 button.release.edition { color: var(--accent); }
 button.release:hover { background: var(--surface-high); }

@@ -18,6 +18,97 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.28",
+    kind: "features",
+    title: { en: "Crafting previews, currency filters, a steadier overlay", fr: "Aperçus d'artisanat, filtres de devises, un overlay plus stable" },
+    sections: [
+      {
+        heading: { en: "New", fr: "Nouveau" },
+        items: [
+          {
+            en: "Crafting previews for alloys, liquid emotions, quality currencies, catalysts, sockets, augments, Flux and Runeforging, with their limits. Random results are never invented. Part of these new panels is in English only for now.",
+            fr: "Aperçus d'artisanat pour les alliages, émotions liquides, devises de qualité, catalyseurs, châsses, augmentations, Flux et Runeforging, avec leurs limites. Les résultats aléatoires ne sont jamais inventés. Une partie de ces nouveaux panneaux est en anglais pour l'instant.",
+          },
+          {
+            en: "Price check: choose the currency of the listings, or hide some currencies (Chance, for example).",
+            fr: "Recherche de prix : choisissez la devise des annonces, ou masquez certaines devises (Chance, par exemple).",
+          },
+          {
+            en: "Skill and support gems: a copied gem is searched as a gem, and a gem reward without a reliable price says so instead of showing a Rune's price.",
+            fr: "Gemmes de compétence et de soutien : une gemme copiée est cherchée comme une gemme, et une récompense en gemme sans prix fiable l'indique au lieu d'afficher le prix d'une Rune.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Fixes", fr: "Corrections" },
+        items: [
+          {
+            en: "The overlay closes when the game does, and can no longer come back late: this addresses the flickering or black screen.",
+            fr: "L'overlay se ferme avec le jeu et ne peut plus réapparaître en retard : ceci traite le clignotement ou l'écran noir.",
+          },
+          {
+            en: "Screen-read price labels go away when the page changes or the game loses focus. Reading again by itself is removed: press the shortcut for each read.",
+            fr: "Les étiquettes de prix de la lecture d'écran disparaissent quand la page change ou que le jeu perd le focus. La relecture automatique est retirée : appuyez sur le raccourci à chaque lecture.",
+          },
+          {
+            en: "Currency exchange: the offers returned are sorted by their real unit cost.",
+            fr: "Échange de devises : les offres reçues sont triées selon leur coût unitaire réel.",
+          },
+          {
+            en: "Instant Buyout listings are recognised correctly.",
+            fr: "Les annonces en achat immédiat sont correctement reconnues.",
+          },
+          {
+            en: "A missing price no longer counts as zero or hides the total, and prices from another league are no longer kept.",
+            fr: "Un prix manquant ne compte plus pour zéro et ne masque plus le total, et les prix d'une autre ligue ne sont plus conservés.",
+          },
+          {
+            en: "Discontinued omens are no longer offered for new crafts.",
+            fr: "Les présages retirés du jeu ne sont plus proposés pour les nouveaux artisanats.",
+          },
+          {
+            en: "A setting that can't be saved shows an error.",
+            fr: "Un réglage qui ne peut pas être enregistré affiche une erreur.",
+          },
+        ],
+      },
+      {
+        heading: { en: "A note from the developer", fr: "Un mot du développeur" },
+        items: [
+          {
+            en: "The Spanish version was among the priorities for this release, along with other features. But a bug introduced by a GitHub PR (the screen flickering or going black) used up all my AI credits to fix, so they are postponed. In future I may keep developing solo and stop taking PRs, unless people donate: fixing the errors other people may introduce costs too many tokens. Thank you for your understanding and your support <3",
+            fr: "La version espagnole faisait partie des priorités de cette version, tout comme d'autres fonctionnalités. Mais un bug introduit par une PR GitHub (l'écran qui clignote ou s'éteint) a consommé tous mes crédits d'IA pour le corriger : elles sont donc reportées. À l'avenir, je risque de continuer à développer en solo et de ne plus prendre de PR, sauf si des gens font des dons : corriger les erreurs que d'autres personnes peuvent introduire coûte trop de tokens. Merci pour votre compréhension et votre soutien <3",
+          },
+        ],
+      },
+      {
+        heading: { en: "Thank you", fr: "Merci" },
+        items: [
+          {
+            en: "Niou7, for the report about gem prices.",
+            fr: "Niou7, pour le signalement sur le prix des gemmes.",
+          },
+          {
+            en: "Far0n, for the report about Instant Buyout listings.",
+            fr: "Far0n, pour le signalement sur les annonces en achat immédiat.",
+          },
+          {
+            en: "shoko131 and NigelvanDuijvendijk, for the listing currency filters.",
+            fr: "shoko131 et NigelvanDuijvendijk, pour les filtres de devises des annonces.",
+          },
+          {
+            en: "thereallordgru, for reporting the order of the exchange offers.",
+            fr: "thereallordgru, pour avoir signalé l'ordre des offres d'échange.",
+          },
+          {
+            en: "mschoenbein, for the idea behind the price labels going away with the page.",
+            fr: "mschoenbein, pour l'idée à l'origine de la disparition des étiquettes de prix avec la page.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.27",
     kind: "features",
     title: { en: "Clearer comparisons, options your way", fr: "Des comparaisons plus claires, des options à votre goût" },

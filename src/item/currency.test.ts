@@ -3,10 +3,17 @@ import modData from "../data/mod-data.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import { parseItem, type ParsedItem } from "./parser";
 import { bloodforgedMods, corruptionFamilies, currentModTiers, desecratedMods, possibleMods, type ModData } from "./possible-mods";
-import { applyCurrency, combineOutcomes, CURRENCIES, gradesFor } from "./currency";
+import { applyCurrency, combineOutcomes, CURRENCIES, gradesFor, omensFor } from "./currency";
 
 const data = modData as unknown as ModData;
 const gloves = parseItem(rareGloves)!;
+it("does not offer discontinued omens for new crafts, retaining legacy definitions", () => {
+  expect(omensFor("regal")).toEqual([]);
+  expect(omensFor("alch")).toEqual([]);
+  expect(omensFor("annul").some(o => o.name === "Omen of Greater Annulment")).toBe(false);
+  expect(omensFor("exalted").some(o => /Homogenising/.test(o.name))).toBe(false);
+  expect(omensFor("regal", undefined, true).map(o => o.name)).toContain("Omen of Dextral Coronation");
+});
 /** The gloves with their mods removed, at another rarity. */
 const asRarity = (rarity: string, keep: number): ParsedItem => ({
   ...gloves,
@@ -17,6 +24,27 @@ const run = (item: ParsedItem, id: Parameters<typeof applyCurrency>[2], grade: "
   applyCurrency(item, possibleMods(item, data)!, id, grade);
 
 describe("applyCurrency", () => {
+  it("quality currencies enforce item classes and the 20% ceiling without inventing an affix roll", () => {
+    const possible = possibleMods(gloves, data)!;
+    const preview = (id: Parameters<typeof applyCurrency>[2], itemClass: string, quality = 0) =>
+      applyCurrency({ ...gloves, quality }, possible, id, "normal", { itemClass });
+    const armour = preview("scrap", "Gloves", 19);
+    expect(armour.error).toBeUndefined();
+    expect(armour.info).toContain("does not add or remove affixes");
+    expect(armour.prefixes).toBeNull();
+    expect(armour.suffixes).toBeNull();
+    expect(armour.removable).toBeUndefined();
+    expect(preview("scrap", "Gloves", 20).error).toMatch(/20%/);
+    expect(preview("scrap", "Gloves", 30).error).toMatch(/20%/);
+    expect(preview("whetstone", "Bow").error).toBeUndefined();
+    expect(preview("whetstone", "Wand").error).toBeDefined();
+    expect(preview("etcher", "Sceptre").error).toBeUndefined();
+    expect(preview("etcher", "Bow").error).toBeDefined();
+    expect(preview("bauble", "LifeFlask").error).toBeUndefined();
+    expect(preview("bauble", "UtilityFlask").error).toBeDefined();
+    expect(preview("scrap", "Ring").error).toBeDefined();
+    expect(applyCurrency({ ...gloves, corrupted: true }, possible, "scrap", "normal", { itemClass: "Gloves" }).error).toMatch(/Corrupted/);
+  });
   it("refuses currencies that don't fit the rarity", () => {
     expect(run(gloves, "transmute").error).toMatch(/Normal/);
     expect(run(gloves, "aug").error).toMatch(/Magic/);
@@ -200,6 +228,45 @@ describe("essences, desecration and omens", () => {
   });
   const withCtx = (item: ParsedItem, id: Parameters<typeof applyCurrency>[2], grade = "normal" as const, omens: string[] = []) =>
     applyCurrency(item, possibleMods(item, data)!, id, grade, { ...ctxFor(item), omens });
+
+  it("alloys replace a removable modifier with the class-specific guaranteed result", () => {
+    const result = withCtx(gloves, "alloy");
+    expect(result.error).toBeUndefined();
+    expect(result.destructive).toBe(true);
+    expect(result.essences!.find(e => e.name === "Adaptive Alloy")?.text).toBe("(10-15)% increased Attack Speed while missing Runic Ward");
+    expect(result.essences!.every(e => /Alloy$/.test(e.name))).toBe(true);
+    expect(result.removable!.length).toBeGreaterThan(0);
+    expect(result.removeChance).toBeUndefined();
+    expect(withCtx(asRarity("Magic", 1), "alloy").error).toBe("Needs a Rare item.");
+    const fractured = { ...gloves, mods: gloves.mods.map(m => ({ ...m, qualifier: "Fractured" })) };
+    expect(withCtx(fractured, "alloy").error).toMatch(/No modifier to remove/);
+    const crafted = { ...gloves, mods: gloves.mods.map((m, i) => i === 0 ? { ...m, qualifier: "Crafted" } : m) };
+    expect(withCtx(crafted, "alloy").info).toContain("not modelled");
+    expect(withCtx(crafted, "alloy").essences).toBeUndefined();
+  });
+
+  it("liquid emotions use the jewel base and keep ancient and regular crafts separate", () => {
+    const jewel = (baseType: string): ParsedItem => ({ ...gloves, name: "Test Jewel", baseType, itemClass: "Jewels", rarity: "Rare" });
+    const ruby = withCtx(jewel("Ruby"), "emotion");
+    expect(ruby.error).toBeUndefined();
+    expect(ruby.destructive).toBe(true);
+    expect(ruby.essences!.find(e => e.name === "Diluted Liquid Ire")?.text).toBe("(12-18)% increased Armour");
+    expect(ruby.essences!.every(e => !e.name.startsWith("Ancient "))).toBe(true);
+    const sapphire = withCtx(jewel("Sapphire"), "emotion");
+    expect(sapphire.essences!.find(e => e.name === "Diluted Liquid Ire")?.text).toBe("(12-18)% increased maximum Energy Shield");
+    const ancient = withCtx(jewel("Time-Lost Ruby"), "emotion");
+    expect(ancient.essences!.length).toBeGreaterThan(0);
+    expect(ancient.essences!.every(e => e.name.startsWith("Ancient "))).toBe(true);
+    expect(withCtx(gloves, "emotion").error).toBe("This currency can't be used on this item.");
+  });
+
+  it("crystallisation applies to alloys, never to emotion removal", () => {
+    const alloy = withCtx(gloves, "alloy", "normal", ["Omen of Sinistral Crystallisation"]);
+    expect(alloy.removable!.every(i => gloves.mods[i].kind === "prefix")).toBe(true);
+    const ruby = { ...gloves, name: "Test Jewel", baseType: "Ruby", itemClass: "Jewels", rarity: "Rare" };
+    const emotion = withCtx(ruby, "emotion", "normal", ["Omen of Sinistral Crystallisation"]);
+    expect(emotion.removable).toEqual(withCtx(ruby, "emotion").removable);
+  });
 
   it("lists the essences of the item's class and rarity", () => {
     const magic = withCtx(asRarity("Magic", 1), "essence");

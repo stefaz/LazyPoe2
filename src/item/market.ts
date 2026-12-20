@@ -10,6 +10,7 @@ const EXCHANGE_SITE = "https://www.pathofexile.com/trade2/exchange/poe2";
  * or the exchange knows); undefined for equipment and anything else.
  */
 export function marketName(item: ParsedItem, data: ModData, prices: Record<string, number> = {}): string | undefined {
+  if(item.gem)return undefined; // Named gems use level/quality item searches, not currency exchange.
   if (item.mods.length || ["Magic", "Rare", "Unique"].includes(item.rarity)) return undefined;
   const names = [item.name, item.baseType].filter((n): n is string => !!n);
   return names.find((n) => n in prices || !!data.exchange?.[n]);
@@ -47,6 +48,22 @@ export interface Offer {
   indexed: string;
   /** Only with the user's login: the ticket of the trade site's Travel to Hideout button. */
   hideoutToken?: string;
+}
+
+/** Sort the returned offers by unit cost in one common currency. Unknown rates stay last. */
+export function sortOffers(offers: Offer[], rates: Record<string, number | undefined>): Offer[] {
+  const cost = (o: Offer) => {
+    const rate = rates[o.currency];
+    return rate !== undefined && Number.isFinite(rate) && rate > 0 && Number.isFinite(o.price) && o.price > 0 ? o.price * rate : Infinity;
+  };
+  return [...offers].sort((a, b) => {
+    const left = cost(a), right = cost(b);
+    if (left !== right) return left < right ? -1 : 1;
+    if (a.currency === b.currency && Number.isFinite(a.price) && a.price > 0 && Number.isFinite(b.price) && b.price > 0 && a.price !== b.price) return a.price < b.price ? -1 : 1;
+    // Binary string comparison is independent of the machine's locale and API object order.
+    const key = (o: Offer) => `${o.currency}\u0000${o.id}`;
+    return key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0;
+  });
 }
 
 /** The offers of an exchange answer, in its order (cheapest first). */

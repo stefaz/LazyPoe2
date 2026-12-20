@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import type { ModData } from "./possible-mods";
-import { exchangeOffers, exchangeQuery, exchangeUrl, marketName } from "./market";
+import { exchangeOffers, exchangeQuery, exchangeUrl, marketName, sortOffers, type Offer } from "./market";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 
 const data = modData as unknown as ModData;
@@ -40,6 +40,31 @@ describe("market items", () => {
 });
 
 describe("exchange sellers", () => {
+  it("orders missing, zero and invalid rates deterministically even if the API order changes", () => {
+    const offers = [
+      { id: "b", price: 2, currency: "unknown" },
+      { id: "a", price: 1, currency: "unknown" },
+      { id: "c", price: 1, currency: "chaos" },
+      { id: "d", price: 1, currency: "divine" },
+    ] as Offer[];
+    const rates = { chaos: 0, divine: NaN };
+    expect(sortOffers(offers, rates).map(o => o.id)).toEqual(["c", "d", "a", "b"]);
+    expect(sortOffers([...offers].reverse(), rates)).toEqual(sortOffers(offers, rates));
+  });
+  it("can still compare offers in the same currency when its conversion rate is missing", () => {
+    const offers = [{ id: "a", price: 5, currency: "unknown" }, { id: "b", price: 1, currency: "unknown" }] as Offer[];
+    expect(sortOffers(offers, {}).map(o => o.id)).toEqual(["b", "a"]);
+  });
+  it("compares unit prices across currencies and keeps unknown rates last", () => {
+    const offers = [
+      { id: "div", price: 1, currency: "divine" },
+      { id: "unknown", price: 0.01, currency: "unknown" },
+      { id: "chaos", price: 1, currency: "chaos" },
+      { id: "ex", price: 3, currency: "exalted" },
+    ] as Offer[];
+    expect(sortOffers(offers, { divine: 100, chaos: 10, exalted: 1 }).map(o => o.id)).toEqual(["ex", "chaos", "div", "unknown"]);
+    expect(offers[0].id).toBe("div");
+  });
   it("asks for Instant Buyout sellers when the price check is set to it", () => {
     expect(exchangeQuery("breach-splinter", "securable")).toMatchObject({
       query: { status: { option: "securable" }, want: ["breach-splinter"] },

@@ -1,7 +1,7 @@
 /** Owns the loading/error lifecycle; late replies cannot overwrite a newer item. */
 export function latestSearch() {
   let generation = 0;
-  return async function run<T>(request: () => Promise<T>, accept: (value: T) => Promise<void>, state: { loading: (value: boolean) => void; error: (error: unknown) => void }) {
+  const run = async function run<T>(request: () => Promise<T>, accept: (value: T) => Promise<void>, state: { loading: (value: boolean) => void; error: (error: unknown) => void }) {
     const mine = ++generation;
     state.loading(true);
     state.error("");
@@ -14,4 +14,5 @@ export function latestSearch() {
       if (mine === generation) state.loading(false);
     }
   };
+  return Object.assign(run, { invalidate: () => { generation++; } });
 }

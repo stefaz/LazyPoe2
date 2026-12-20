@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import GameTerms from "./GameTerms.vue";
+import UtilityCrafts from "./UtilityCrafts.vue";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { modData, readItem } from "../mod-data";
 import { compareEffects, compareTotals, groupEffects } from "../item/compare-effects";
@@ -246,11 +247,11 @@ const priceOf = (name: string) => (props.priceUnits?.length ? priceLabel(name, p
 /** The ticked omens that work with this currency on this item. */
 const activeOmens = (p: { currency: { id: CurrencyId } }) => omensFor(p.currency.id, itemClass.value).filter((o) => omens.value.includes(o.name));
 /** Cost of one use: the currency and its ticked omens ("" when a price is unknown). */
-function totalCost(p: { currency: { id: CurrencyId; name: string }; grade: Grade; outcome: CurrencyOutcome }): string {
+function totalCost(p: { currency: { id: CurrencyId; name: string }; grade: Grade; outcome: CurrencyOutcome }, material?: string): string {
   const values = prices.snapshot?.values;
   if (!values || !props.priceUnits?.length) return "";
-  const parts = [priceName(p), ...activeOmens(p).map((o) => o.name)].map((n) => values[n]);
-  return parts.every((v) => v !== undefined) ? valueLabel(parts.reduce((a, b) => a! + b!, 0)!, props.priceUnits) : "";
+  const parts = [material ?? priceName(p), ...activeOmens(p).map((o) => o.name)].map((n) => values[n]);
+  return parts.every((v) => v !== undefined && Number.isFinite(v) && v > 0) ? valueLabel(parts.reduce((a, b) => a! + b!, 0)!, props.priceUnits) : "";
 }
 
 const slots = computed(() => affixSlots(props.item));
@@ -285,7 +286,11 @@ const onlyBones = computed(() => adders.value === 1 && adding.value[0].currency.
 /** Vaal Orb enchantments, when it is ticked and usable. */
 const enchants = computed(() => picked.value.find((p) => p.outcome.enchants && !p.outcome.error)?.outcome.enchants ?? []);
 /** Essences usable on the item, when ticked. */
-const essences = computed(() => picked.value.find((p) => p.outcome.essences && !p.outcome.error)?.outcome.essences ?? []);
+const essences = computed(() => picked.value.flatMap((p) => !p.outcome.error ? p.outcome.essences ?? [] : []));
+function guaranteedCost(e: { name: string; category?: "essence" | "alloy" | "emotion" }): string {
+  const craft = picked.value.find(p => p.currency.id === (e.category ?? "essence"));
+  return craft && activeOmens(craft).length ? totalCost(craft, e.name) : priceOf(e.name);
+}
 
 // Currencies ticked in the side bar: the "Can roll" lists then show what they can add,
 // whether the bar is open or not.
@@ -865,7 +870,7 @@ onUnmounted(() => headObserver.disconnect());
             ></template
           ></span
         >
-        <span v-if="activeOmens(p).length && totalCost(p)" class="total-cost">{{ t("Total: {price}", { price: totalCost(p) }) }}</span>
+        <span v-if="activeOmens(p).length && props.priceUnits?.length && !p.outcome.essences" class="total-cost">{{ totalCost(p) ? t("Total: {price}", { price: totalCost(p) }) : t("Total unavailable: one or more prices are missing.") }}</span>
       </div>
       <p v-if="!p.outcome.error && p.outcome.bone" class="info bone">
         <img :src="p.outcome.bone.icon" alt="" /> {{ t("Use: {bone}", { bone: gameName(p.outcome.bone.name) }) }}
@@ -875,6 +880,8 @@ onUnmounted(() => headObserver.disconnect());
       <p v-if="!p.outcome.error && p.outcome.note" class="effect">{{ t(p.outcome.note) }}</p>
       <p v-if="!p.outcome.error && p.outcome.info" class="info">{{ t(p.outcome.info) }}</p>
     </div>
+
+    <UtilityCrafts v-if="props.currencyBar" :item="item" :item-class="itemClass" :base-name="possible?.baseName" :units="props.priceUnits" />
 
     <!-- A unique has no prefixes or suffixes to craft: its own modifiers instead. -->
     <div v-if="uniqueMods.length" class="group unique-mods">
@@ -999,11 +1006,12 @@ onUnmounted(() => headObserver.disconnect());
       </ul>
     </template>
     <template v-if="essences.length && !hidden.includes('essences')">
-      <h3>{{ t("Essences: guaranteed modifier ({n})", { n: essences.length }) }}</h3>
+      <h3>{{ t("Guaranteed modifiers ({n})", { n: essences.length }) }}</h3>
       <ul class="possible">
         <li v-for="e in essences" :key="e.name + e.text" :title="gameName(e.name)">
           <img class="essence-icon" :src="e.icon" alt="" />
           <span class="essence-name">{{ essenceLabel(e.name) }}</span>
+          <span v-if="props.priceUnits?.length" class="price">{{ guaranteedCost(e) ? t("Total: {price}", { price: guaranteedCost(e) }) : t("Total unavailable: one or more prices are missing.") }}</span>
           <span class="tier">{{ t(e.kind ?? "special") }}</span>
           <span class="mod-lines">{{ modText(e.text) }}</span>
         </li>

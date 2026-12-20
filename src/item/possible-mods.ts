@@ -28,6 +28,8 @@ export interface ModDef {
 export interface EssenceTarget {
   /** Item classes it applies to. */
   classes: string[];
+  /** Some jewel crafts differ between Ruby, Emerald and Sapphire. */
+  bases?: string[];
   text: string;
   /** null for special mods (passive skill, Mark of the Abyssal Lord…). */
   kind: AffixKind | null;
@@ -36,6 +38,7 @@ export interface EssenceTarget {
 
 export interface EssenceDef {
   name: string;
+  category?: "essence" | "alloy" | "emotion";
   /** lesser/normal/greater: Magic to Rare. perfect/corrupted: replace a mod on a Rare. */
   tier: "lesser" | "normal" | "greater" | "perfect" | "corrupted";
   effect: string;

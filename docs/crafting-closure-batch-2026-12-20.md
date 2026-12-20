@@ -1,0 +1,13 @@
+# Crafting batch finished before GitHub issue priority
+
+The verified recipe extractor now reads explicit output/input identities and **760 recipes** from current public pages, including **284 named-Unique recipes** and **four Starlit Ore recipes**. It does not form Unique identities by prefixing a base name. Costs include every listed material and preserve punctuation in currency names. A regression test caught an initial extraction defect that paired an input-item anchor with the following material quantity; the extractor now requires a currency anchor and uses its visible name. The failed version was not committed.
+
+Tests establish Agnar → Runemastered Vampiric Longsword with **4000 Verisium + 30 Exceptional Verisium + 1 Olroth's Crest of the Sun**, and one Revered Starlit Ore → The Unleashed. Quotes sum all materials in a common basis; any missing price makes the entire quote unknown. Unique identity, corruption, input class, unambiguous recipe and explicit bench-unlock assumption are checked. Final rolled stats and random variants remain outside this base transformation preview.
+
+The previously failing Thaumaturgic URLs were not repeatedly retried. The public Aldur item index provided correctly encoded links and explicit descriptions for levels **5–20**. Current RePoE tags identify **22 Kalguuran Skill Gems**. A dedicated gem-origin flag now gates the preview. Current unaugmented lower levels project to the selected target; wrong-origin, support, corrupted and already-at-target gems are rejected. Unknown/augmented levels remain conditional. Gem quality/support sockets are preserved and no skill-stat recalculation is invented.
+
+Vitest discovery has been widened beyond src to `**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}` with standard exclusions plus `.ai` worktrees and private files. A file inventory found 28 test files, all currently under src; no outside-src or spec files were omitted. Confidential private paths remain excluded. No old commit is rewritten by this batch.
+
+Sources: https://poe2db.tw/us/Verisium ; https://poe2db.tw/us/Exceptional_Verisium ; individual Starlit Ore pages; https://poe2db.tw/Runes_of_Aldur_items ; https://repoe-fork.github.io/poe2/base_items.min.json (1.0.0.5.3). Fixtures are generated/reduced from public descriptions, not private game state.
+
+The overall crafting matrix/consolidated audit is still pending. The user's explicit priority now moves sequentially to GitHub issues 15, 12 and 2. No Spanish implementation is authorised or added. Remaining extraction/enchantment ambiguity, numeric recomputation and final coverage matrix are preserved for resumption.

@@ -2,11 +2,11 @@
 // Currency, essences, fragments, soul cores, runes…: items traded by name.
 // Alt + V: poe.ninja's price (one, the stack), its last 7 days and its volume.
 // Alt + F (sellers): also the trade site's exchange offers, cheapest first, as the price check.
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "../open";
 import type { ParsedItem } from "../item/parser";
-import { exchangeOffers, exchangeQuery, exchangeUrl, type Offer } from "../item/market";
+import { exchangeOffers, exchangeQuery, exchangeUrl, sortOffers, type Offer } from "../item/market";
 import { age, currencyIcon, currencyName, errorText } from "../item/listing";
 import { formatPrice, ninjaUrl, priceLabel, prices, valueLabel } from "../prices";
 import { modData } from "../mod-data";
@@ -68,16 +68,12 @@ const isOwn = (account: string) => {
   return own.value.includes("#") ? a === own.value : a.replace(/#\d+$/, "") === own.value;
 };
 
-/**
- * Bumped for each currency and league: an answer for the previous one (slower than the new
- * one) is dropped, never shown under the new name, where "Travel" would go to the wrong seller.
- */
-let generation = 0;
-
+let sellerGeneration = 0;
+onUnmounted(() => { sellerGeneration++; });
 async function loadSellers() {
+  const mine = ++sellerGeneration;
   const id = modData.exchange?.[props.name];
-  if (!id || loading.value) return;
-  const mine = generation;
+  if (!id) return;
   loading.value = true;
   error.value = "";
   try {
@@ -85,17 +81,17 @@ async function loadSellers() {
       league: props.league,
       query: exchangeQuery(id, props.options?.saleType),
     });
-    if (mine !== generation) return;
+    if (mine !== sellerGeneration) return;
     total.value = answer.total ?? 0;
     const wanted = props.options?.listings === 20 ? 20 : 10;
-    offers.value = exchangeOffers(answer).filter((o) => !isOwn(o.account)).slice(0, wanted);
+    offers.value = sortOffers(exchangeOffers(answer).filter((o) => !isOwn(o.account)), prices.snapshot?.league === props.league ? prices.snapshot.units : {}).slice(0, wanted);
   } catch (e) {
-    if (mine === generation) error.value = errorText(e);
+    if (mine !== sellerGeneration) return;
+    error.value = errorText(e);
   } finally {
-    if (mine === generation) {
-      loading.value = false;
-      layout();
-    }
+    if (mine !== sellerGeneration) return;
+    loading.value = false;
+    layout();
   }
 }
 
@@ -122,16 +118,15 @@ async function travel(o: Offer) {
 
 // Sellers asked for: searched once per item and league (one request).
 watch(
-  () => [props.sellers, props.name, props.league] as const,
-  ([sellers], old) => {
-    if (old && (old[1] !== props.name || old[2] !== props.league)) {
-      generation++;
-      loading.value = false;
-      offers.value = null;
-      error.value = "";
-      travelled.value = {};
-    }
-    if (sellers && !offers.value) loadSellers();
+  () => [props.sellers, props.name, props.league, props.item, props.options?.saleType] as const,
+  ([sellers]) => {
+    sellerGeneration++;
+    loading.value = false;
+    offers.value = null;
+    total.value = 0;
+    error.value = "";
+    travelled.value = {};
+    if (sellers) loadSellers();
     layout();
   },
   { immediate: true },

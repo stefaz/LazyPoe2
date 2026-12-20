@@ -106,7 +106,7 @@ pub fn run_action(app: &AppHandle, action: Action) {
                 }
             });
         }
-        Action::CloseOverlay => overlay::hide(app),
+        Action::CloseOverlay => overlay::close(app),
         Action::ShowWindow => crate::tray::show_main_window(app),
     }
 }
@@ -125,6 +125,7 @@ pub fn sync_keyboard_shortcuts(app: AppHandle) {
     let mut last_front = String::new();
     let mut attempts = Attempts::default();
     loop {
+        overlay::dismiss_without_game(&app);
         if debug::on() {
             let front = front_window(&app);
             if front != last_front {

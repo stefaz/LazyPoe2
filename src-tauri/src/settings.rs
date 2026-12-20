@@ -356,10 +356,12 @@ impl ItemCheck {
     /// Verdicts set before every tier had 100 points by default (0, 20, 40…): far too low now,
     /// back to the defaults. Run at each load; does nothing once the bounds are on the new scale.
     fn migrate(&mut self) {
-        let bounds = self.levels.iter().flat_map(|l| [l.min, l.max]).flatten();
-        if !self.levels.is_empty() && bounds.clone().count() > 0 && bounds.fold(f64::MIN, f64::max) <= 60.0 {
-            self.levels = ItemCheck::default().levels;
-        }
+        let legacy = self.levels.len() == 3 && self.levels.iter().zip([
+            (Some(0.0), Some(19.0), "Bad gear"),
+            (Some(20.0), Some(39.0), "Good gear"),
+            (Some(40.0), None, "Awesome gear"),
+        ]).all(|(level, (min, max, label))| level.min == min && level.max == max && level.label == label && level.color.is_empty() && level.listing.is_empty());
+        if legacy { self.levels = ItemCheck::default().levels; }
         // Tablets, listed since 0.3.24: left out by default, as charms and flasks.
         if !self.tablets_left_out {
             for list in [&mut self.score_skip, &mut self.trade_skip] {
@@ -751,10 +753,18 @@ pub fn save_settings(app: AppHandle, changes: serde_json::Value) -> Result<Setti
 /// Changes the settings as they are now: saved to disk, then the in-memory copy updated and the
 /// windows told. The only way to change them, so that no change undoes another.
 pub fn update(app: &AppHandle, change: impl FnOnce(&mut Settings) -> Result<(), String>) -> Result<Settings, String> {
+    update_with_write(app, change, |settings| write_settings(&settings_path(app).ok_or("no config folder")?, settings))
+}
+
+pub(crate) fn persist(app: &AppHandle, settings: &Settings) -> Result<(), String> {
+    write_settings(&settings_path(app).ok_or("no config folder")?, settings)
+}
+
+pub(crate) fn update_with_write(app: &AppHandle, change: impl FnOnce(&mut Settings) -> Result<(), String>, write: impl FnOnce(&Settings) -> Result<(), String>) -> Result<Settings, String> {
     let result = app.state::<SettingsState>().update(
         || load(app),
         change,
-        |settings| write_settings(&settings_path(app).ok_or("no config folder")?, settings),
+        write,
         |settings| {
             let _ = app.emit("settings-changed", settings);
         },
@@ -859,6 +869,16 @@ mod tests {
         assert!(s.check_updates);
         assert!(s.overlay.two_columns);
         assert_eq!(s.text_colors.can_roll, TextColors::default().can_roll);
+    }
+
+    #[test]
+    fn migration_preserves_custom_small_thresholds() {
+        let mut custom: ItemCheck = serde_json::from_str(r#"{"levels":[{"max":15,"label":"Low"},{"min":15,"max":35,"label":"Medium"},{"min":35,"label":"High"}]}"#).unwrap();
+        let before = serde_json::to_value(&custom.levels).unwrap();
+        custom.migrate();
+        assert_eq!(serde_json::to_value(&custom.levels).unwrap(), before);
+        custom.migrate();
+        assert_eq!(serde_json::to_value(&custom.levels).unwrap(), before);
     }
 
     #[test]

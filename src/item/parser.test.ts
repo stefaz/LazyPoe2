@@ -5,6 +5,18 @@ import rareGloves from "./fixtures/rare-gloves.txt?raw";
 
 const fixtures: Record<string, string> = { "rare-gloves.txt": rareGloves, "rare-boots.txt": rareBoots };
 const fixture = (name: string) => fixtures[name];
+it("parses copied socket counts without inventing installed augment identities", () => {
+  expect(parseItem(rareGloves)!.augmentSockets).toBe(1);
+  expect(parseItem(rareGloves.replace("Sockets: S ", "Sockets: S S "))!.augmentSockets).toBe(2);
+  expect(parseItem(rareGloves.replace("Sockets: S ", "Sockets: "))!.augmentSockets).toBe(0);
+  expect(parseItem(rareGloves.replace("Sockets: S ", ""))!.augmentSockets).toBeUndefined();
+});
+it("keeps catalyst quality type and amount from a public clipboard format", () => {
+  // Format: public item copy https://www.reddit.com/r/PathOfExile2/comments/1x3ql94/
+  const item=parseItem(rareGloves.replace("Quality: +20% (augmented)","Quality (Attack Modifiers): +61% (augmented)"))!;
+  expect(item.quality).toBe(61);
+  expect(item.qualityType).toBe("Attack Modifiers");
+});
 
 describe("parseItem", () => {
   it("parses a rare item from the advanced copy", () => {

@@ -84,6 +84,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
         && window.label() == MAIN_LABEL
     {
         api.prevent_close();
+        crate::labels::hide_labels(window.app_handle().clone());
         let _ = window.hide();
     }
 }

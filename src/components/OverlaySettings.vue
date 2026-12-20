@@ -7,6 +7,8 @@ import { t } from "../i18n";
 import { resetHints } from "../hints";
 
 const settings = ref<Settings | null>(null);
+const saveError = ref("");
+let revision = 0;
 
 let saveTimer: number | undefined;
 /** What changed since the last save: only that is sent. */
@@ -14,6 +16,7 @@ let pending: Changes<Settings> = {};
 /** Shown at once; saved (and sent to the overlay) a moment after the last change, while dragging too. */
 function save(changes: Changes<Settings>, delay = 0) {
   if (!settings.value) return;
+  revision++;
   settings.value = applyChanges(settings.value, changes);
   pending = applyChanges(pending, changes as Changes<Changes<Settings>>);
   window.clearTimeout(saveTimer);
@@ -21,7 +24,16 @@ function save(changes: Changes<Settings>, delay = 0) {
     saveTimer = undefined;
     const sent = pending;
     pending = {};
-    saveSettings(sent);
+    const mine = revision;
+    saveSettings(sent).then((confirmed) => {
+      if (mine === revision) { settings.value = confirmed; saveError.value = ""; }
+    }).catch(async () => {
+      saveError.value = "Settings could not be saved. Please try again.";
+      try {
+        const confirmed = await getSettings();
+        if (mine === revision) settings.value = confirmed;
+      } catch { saveError.value = "Settings could not be saved or reloaded. Reopen Options to check the saved values."; }
+    });
   }, delay);
 }
 const update = (change: Partial<Settings["overlay"]>, delay = 0) => save({ overlay: change }, delay);
@@ -77,6 +89,7 @@ onUnmounted(() => unlisten?.());
 <template>
   <section v-if="settings" class="overlay-settings">
     <h2>{{ t("Overlay") }}</h2>
+    <p v-if="saveError" role="alert">{{ saveError }}</p>
     <label class="slider">
       <span class="name">{{ t("Text size") }}</span>
       <input

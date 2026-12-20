@@ -3,6 +3,8 @@
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
 // search on the official trade site. LazyPoe2 sends no request to the trade site itself.
 import { latestSearch } from "../item/latest-search";
+import { instantBuyoutFromSearch } from "../item/listing-sale-type";
+import { withPriceCurrency, filterListingCurrencies, SEARCH_PRICE_CURRENCIES, fetchBoundedBatches, hasListingPrice } from "../item/listing-currency-filter";
 import { listingItem, type ListingItem } from "../item/listing-item";
 import { gradeColourOf, hasScores, itemGrades, itemVerdict, listingLinePoints, listingScore, verdict, type ItemRules } from "../item/item-rules";
 import { tiersTooltip } from "../item/tiers-tooltip";
@@ -192,9 +194,12 @@ function tickAll(on: boolean) {
 
 const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r.key]?.checked).length);
 const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
+const priceCurrency=ref("");
+const excludedCurrencies=ref<string[]>([]);
+const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos","exalted","divine"];
 
 const currentQuery = () =>
-  tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item);
+  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
 
 defineExpose({ search });
 /** Opens the search on the trade site, in the browser. */
@@ -213,7 +218,7 @@ interface Listing {
   /** Full account name ("Name#1234"), for the trade site's seller filter. */
   account: string;
   /** Instant Buyout (the trade site's "Travel to Hideout"). */
-  instant: boolean;
+  instant?: boolean;
   hideoutToken?: string;
   indexed: string;
   ilvl?: number;
@@ -221,7 +226,7 @@ interface Listing {
   /** The listed item, from the same fetch answer. */
   item?: ListingItem;
 }
-type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string };
+type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; exclusions:string[]; currencyHidden:number; unpriced:number };
 const results = ref<SearchResults | null>(null);
 /** The user saved their trade-site login: Instant Buyout prices get a Travel to Hideout button. */
 const loggedIn = ref(false);
@@ -243,28 +248,32 @@ function toggleItem(l: Listing) {
 const loading = ref(false);
 const priceError = ref("");
 /** The ticks changed since the prices were searched. */
-const stale = computed(() => !!results.value && results.value.query !== JSON.stringify(currentQuery()));
+const stale = computed(() => !!results.value && (results.value.query !== JSON.stringify(currentQuery()) || JSON.stringify(results.value.exclusions)!==JSON.stringify(excludedCurrencies.value)));
 
 async function fetchMore() {
   const r = results.value;
   if (!r) return;
   const next = r.ids.slice(r.fetched, r.fetched + 10);
-  r.fetched += next.length;
   if (!next.length) return;
   loading.value = true;
   try {
     const raw = await invoke<any[]>("trade_fetch", { searchId: r.id, ids: next });
     // Another item's search started meanwhile: this reply is no longer wanted.
     if (results.value !== r) return;
+    r.fetched += next.length;
+    const candidates=raw.filter(x=>x && !isOwn(x.listing?.account?.name??""));
+    r.unpriced+=candidates.filter(x=>!hasListingPrice(x)).length;
+    const filtered=filterListingCurrencies(candidates.filter(hasListingPrice),r.exclusions,x=>x.listing.price.currency);
+    r.currencyHidden+=filtered.hidden;
     r.listings.push(
-      ...raw.filter((x) => x && !isOwn(x.listing?.account?.name ?? "")).map((x) => ({
+      ...filtered.kept.map((x) => ({
         id: x.id,
-        amount: x.listing?.price?.amount ?? 0,
-        currency: x.listing?.price?.currency ?? "",
+        amount: x.listing.price.amount,
+        currency: x.listing.price.currency,
         seller: (x.listing?.account?.name ?? "").replace(/#\d+$/, ""),
         account: x.listing?.account?.name ?? "",
-        // Instant Buyout listings have no whisper: the trade site offers Travel to Hideout instead.
-        instant: !x.listing?.whisper,
+        // Use the immutable context of this result set, not message presence or live settings.
+        instant: instantBuyoutFromSearch(r.query),
         // Only with the user's login: the ticket the trade site's Travel to Hideout button sends.
         hideoutToken: x.listing?.hideout_token,
         indexed: x.listing?.indexed ?? "",
@@ -285,19 +294,18 @@ async function fetchMore() {
 const runSearch = latestSearch();
 async function searchPrices() {
   const query = currentQuery();
+  const exclusions=[...excludedCurrencies.value];
   await runSearch(
     () => invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query }),
     async (r) => {
-      results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query) };
+      results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query), exclusions, currencyHidden: 0, unpriced: 0 };
       // The reactive copy, the one results.value gives back: compared below.
       const res = results.value;
       // The listings chosen in the options: 10 a request.
       const wanted = opts.value.listings === 20 ? 20 : 10;
-      // Your own listings are left out: one more request when they took room (3 at most).
-      for (let i = 0; i < 3 && results.value === res && res.listings.length < wanted && res.fetched < res.ids.length && !priceError.value; i++) {
-        await fetchMore();
-      }
-      res.listings.splice(wanted);
+      // Own/excluded listings may take room; reuse the existing three-batch ceiling.
+      await fetchBoundedBatches(() => results.value === res && res.listings.length < wanted && res.fetched < res.ids.length && !priceError.value, fetchMore);
+      if (results.value === res) res.listings.splice(wanted);
     },
     { loading: (value) => { loading.value = value; }, error: (error) => { priceError.value = error ? errorText(error) : ""; } },
   );
@@ -305,6 +313,7 @@ async function searchPrices() {
 }
 // Each new item, or league: its prices searched once, right away (two requests). A search still
 // running for the previous one is left to finish unseen (runSearch drops its replies).
+onUnmounted(() => { runSearch.invalidate(); results.value = null; });
 watch([found, () => props.league], () => {
   results.value = null;
   opened.value = {};
@@ -316,7 +325,7 @@ watch([found, () => props.league], () => {
 /** Travel to the seller's hideout, as the trade site's button (one click, one request). */
 async function travel(l: Listing) {
   if (!loggedIn.value || !l.hideoutToken) {
-    priceError.value = t("To travel to hideouts from here, add your pathofexile.com login in Options → Price check.");
+    priceError.value = loggedIn.value ? "This listing has no travel ticket. Open it on the official trade site." : t("To travel to hideouts from here, add your pathofexile.com login in Options → Price check.");
     nextTick(() => emit("layout"));
     return;
   }
@@ -453,6 +462,14 @@ function openListing(l: Listing) {
 
     <p v-if="found.unknown.length" class="unknown">{{ t("Not on the trade site:") }} {{ found.unknown.join(" · ") }}</p>
 
+    <p class="help">Payment currency filters apply to this search. Change them, then press Search prices.</p>
+    <details @toggle="nextTick(() => emit('layout'))">
+      <summary>Listing currency filters — this search only</summary>
+      <label>Only listings priced in <select v-model="priceCurrency"><option value="">Any currency</option><option v-for="id in SEARCH_PRICE_CURRENCIES" :key="id" :value="id">{{ id==='exalted_divine' ? 'Exalted or Divine' : currencyName(id) }}</option></select></label>
+      <p>Hide these currencies from fetched listings:</p>
+      <label v-for="id in exclusionChoices" :key="id"><input v-model="excludedCurrencies" type="checkbox" :value="id" />{{ currencyName(id) }}</label>
+      <p>Exclusions are local. At most three batches of ten IDs are fetched per search, respecting trade cooldowns. Results can be partial; excluded offers may fill those batches. The official-site link applies the server currency choice only.</p>
+    </details>
     <footer class="actions">
       <button class="primary" :disabled="loading" @click="searchPrices">
         {{ loading ? t("Searching…") : t("Search prices") }} ({{ checkedCount }})
@@ -466,6 +483,8 @@ function openListing(l: Listing) {
       <template v-if="results">
         <p class="total">
           {{ t("{n} results", { n: results.total.toLocaleString() }) }}
+          <span v-if="results.unpriced"> · {{ results.unpriced }} fetched listings had no usable price and were omitted.</span>
+          <span v-if="results.exclusions.length"> · {{ results.listings.length }} shown · {{ results.currencyHidden }} currency-excluded · {{ results.fetched }} IDs fetched. Filtered market total unavailable; bounded results may be partial.</span>
           <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
         </p>
         <table v-if="results.listings.length">
@@ -497,7 +516,7 @@ function openListing(l: Listing) {
               <button
                 v-else-if="l.instant"
                 class="hideout"
-                :class="{ off: !loggedIn }"
+                :class="{ off: !loggedIn || !l.hideoutToken }"
                 :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile.com login (Options → Price check)')"
                 @click="travel(l)"
               >
@@ -506,7 +525,7 @@ function openListing(l: Listing) {
                 </svg>
               </button>
               <button
-                :title="t(l.instant ? 'Open on the trade site, to see the item or travel to the seller\'s hideout' : 'Open on the trade site, to see the item and whisper the seller')"
+                :title="t('Open on the trade site, to see the item or travel to the seller\'s hideout')"
                 @click="openListing(l)"
               >
                 ↗

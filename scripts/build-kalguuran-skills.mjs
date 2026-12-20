@@ -1,0 +1,12 @@
+import fs from 'node:fs/promises';
+const get=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(`${r.status} ${url}`);return r;};
+const base='https://repoe-fork.github.io/poe2';
+const version=(await(await get(`${base}/version.txt`)).text()).trim();
+const items=Object.values(await(await get(`${base}/base_items.min.json`)).json());
+const skills=[...new Set(items.filter(x=>x.item_class==='Active Skill Gem' && x.tags.includes('runeforged')).map(x=>x.name))].sort();
+const source='https://poe2db.tw/Runes_of_Aldur_items';
+const html=await(await get(source)).text();
+const levels=[...new Set([...html.matchAll(/Upgrades a Kalguuran Skill Gem to level (\d+)/g)].map(m=>Number(m[1])))].sort((a,b)=>a-b);
+if(skills.length<15||levels.length<5)throw Error('Incomplete Kalguuran skill/Flux extraction');
+await fs.writeFile('src/data/kalguuran-skills.json',JSON.stringify({version,source,skills,levels}));
+console.log(JSON.stringify({version,skills:skills.length,levels}));

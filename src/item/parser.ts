@@ -4,6 +4,7 @@
 // for display; french.ts then finds its English base and mod names.
 
 import { parseWeaponStats, type WeaponStats } from "./weapon";
+import kalguuran from "../data/kalguuran-skills.json";
 
 export type ModKind = "prefix" | "suffix" | "implicit" | "unique" | "other";
 
@@ -51,6 +52,11 @@ export interface ParsedItem {
   /** "Requires: Level 61": the character level needed to use it. */
   requiredLevel?: number;
   quality?: number;
+  /** Catalyst category as copied, distinct from ordinary equipment quality. */
+  qualityType?: string;
+  /** Socket count only; clipboard S markers do not identify the installed augments. */
+  augmentSockets?: number;
+  gem?: { kind: "skill" | "support"; level?: number; supportSockets?: number; kalguuran?:boolean; augmentedLevel?:boolean };
   corrupted: boolean;
   /** Sanctified (Omen of Sanctification) or Mirrored: can't be modified any more. */
   sanctified?: boolean;
@@ -64,6 +70,7 @@ export interface ParsedItem {
   enchants: string[];
   /** "Grants Skill: Level 17 Withering Presence" lines (some uniques), outside the modifiers. */
   grantedSkills?: string[];
+  grantedSkillLevels?: { name: string; level: number }[];
   /** Allocated notables outside the modifiers (Distorted Amulet). Anointed ones are in `enchants`. */
   allocations?: string[];
   mods: ParsedMod[];
@@ -164,11 +171,12 @@ export function parseItem(text: string): ParsedItem | null {
   sections.push(current);
 
   const header = sections[0] ?? [];
-  const language = (Object.keys(LABELS) as GameLanguage[]).find((lang) => header.some((l) => LABELS[lang].itemClass.test(l)));
+  const language = (Object.keys(LABELS) as GameLanguage[]).find((lang) => header.some((l) => LABELS[lang].itemClass.test(l))) ??
+    (header.includes("Rarity: Gem") && sections.some(s=>s.some(l=>l.startsWith("Place one or more Skill Gems into this Meta Gem"))) ? "en" : undefined);
   if (!language) return null;
   const labels = LABELS[language];
   const find = (re: RegExp) => header.map((l) => re.exec(l)?.[1]).find(Boolean)?.trim();
-  const itemClass = find(labels.itemClass);
+  const itemClass = find(labels.itemClass) ?? (header.includes("Rarity: Gem") ? "Skill Gems" : undefined);
   const rarityText = find(labels.rarity);
   if (!itemClass || !rarityText) return null;
   const rarity = labels.rarities[rarityText] ?? rarityText;
@@ -188,6 +196,8 @@ export function parseItem(text: string): ParsedItem | null {
     enchants: [],
     mods: [],
   };
+  if(["Skill Gems","Support Gems"].includes(itemClass)) item.gem={kind:itemClass==="Support Gems"?"support":"skill"};
+  if(item.gem?.kind==="skill" && kalguuran.skills.includes(item.baseType)) item.gem.kalguuran=true;
 
   for (const section of sections.slice(1)) {
     parseSection(section, item, labels);
@@ -208,6 +218,12 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   if (section.length === 0) return;
 
   for (const line of section) {
+    if(item.gem){
+      const level=/^(?:Level|Niveau)\s*:\s*(\d+)/.exec(line);
+      if(level) { item.gem.level=Number(level[1]); if(/\(augmented\)/.test(line))item.gem.augmentedLevel=true; }
+      const support=/^(?:Sockets|Ch[âa]sses)\s*:\s*((?:G\s*)+)$/.exec(line);
+      if(support) item.gem.supportSockets=(support[1].match(/G/g)??[]).length;
+    }
     const itemLevel = labels.itemLevel.exec(line);
     if (itemLevel) item.itemLevel = Number(itemLevel[1]);
     // "Requires: Level 61, 42 Dex" (French: "Nécessite : Niveau 61"), or a "Requirements:"
@@ -220,6 +236,10 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
     if (stack) item.stackSize = Number(stack[1].replace(/[\s.,\u00a0]/g, ""));
     const quality = labels.quality.exec(line);
     if (quality) item.quality = Number(quality[1]);
+    const catalyst = /^(?:Quality|Qualit[ée])\s*\(([^)]+)\)\s*:\s*\+(\d+)%/.exec(line);
+    if (catalyst) { item.qualityType = catalyst[1]; item.quality = Number(catalyst[2]); }
+    const sockets = /^(?:Sockets|Ch[âa]sses)\s*:\s*(.*?)\s*$/.exec(line);
+    if (sockets && /^(?:S\s*)*$/.test(sockets[1])) item.augmentSockets = (sockets[1].match(/S/g) ?? []).length;
     if (line === labels.corrupted) item.corrupted = true;
     if (line === labels.sanctified) item.sanctified = true;
     if (line === labels.mirrored) item.mirrored = true;
@@ -248,6 +268,10 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   // Sections without modifier headers: granted skills, runes, enchants, or plain (simple copy) mods.
   const skills = section.filter((l) => /^(?:Grants Skill|Confère la compétence)\s*:/.test(l));
   if (skills.length) item.grantedSkills = [...(item.grantedSkills ?? []), ...skills];
+  for(const line of skills){
+    const skill=/^(?:Grants Skill|Confère la compétence)\s*:\s*(?:Level|Niveau)\s+(\d+)\s+(.+)$/.exec(line);
+    if(skill) (item.grantedSkillLevels??=[]).push({name:skill[2],level:Number(skill[1])});
+  }
   if (section.every((l) => l.endsWith(" (rune)"))) {
     item.runes.push(...section.map((l) => stripSuffix(l, " (rune)")));
   } else if (section.every((l) => l.endsWith(" (enchant)"))) {

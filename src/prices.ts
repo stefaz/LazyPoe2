@@ -113,23 +113,41 @@ export async function resolveLeague(league: string): Promise<string> {
 }
 
 let loading: Promise<void> | null = null;
+let loadingKey: string | null = null;
+let generation = 0;
 /** Fetches the prices if they are missing, older than an hour or for another league (or now: force). */
 export function refreshPrices(settings: Settings["prices"] | undefined, force = false): Promise<void> {
   if (!settings?.enabled) return Promise.resolve();
-  loading ??= (async () => {
+  const key = settings.league ?? "";
+  if (loading && loadingKey === key) return loading;
+  const mine = ++generation;
+  loadingKey = key;
+  loading = (async () => {
     try {
       adoptNewer();
       const league = await resolveLeague(settings.league ?? "");
+      if (mine !== generation) return;
       const s = prices.snapshot;
+      // Never show quotes from the previous league while this league is loading.
+      if (s && s.league !== league) {
+        prices.snapshot = null;
+        localStorage.removeItem(STORAGE_KEY);
+      }
       if (!force && s && s.league === league && s.categories === CATEGORIES.length && s.trends && s.pages && Date.now() - s.fetchedAt < MAX_AGE) return;
+      const failures: string[] = [];
       const overviews = await Promise.all(
         CATEGORIES.map((category, index) =>
           invoke<Overview>("price_overview", { league, category }).catch((e) => {
             debugLog(`prices: ${category} of ${league} failed: ${e}`);
+            failures.push(category);
             return {} as Overview;
           }).then((o) => ({ ...o, page: CATEGORY_PAGES[CATEGORIES[index]] })),
         ),
       );
+      // Keep the last same-league snapshot, including its original age. With none (first start,
+      // another league), the categories that came are better than no price at all: counted as
+      // incomplete, so the next check fetches them again.
+      if (failures.length && (prices.snapshot?.league === league || failures.length === CATEGORIES.length)) throw new Error(`Incomplete prices for ${league}: ${failures.sort().join(", ")}`);
       const pages: Record<string, string> = {};
       const values: Record<string, number> = {};
       const trends: Record<string, Trend> = {};
@@ -138,6 +156,7 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
         const names = new Map((o.items ?? []).map((i) => [i.id, i.name]));
         for (const i of o.items ?? []) if (o.page && i.detailsId) pages[i.name] ??= `${o.page}/${i.detailsId}`;
         for (const line of o.lines ?? []) {
+          if (!Number.isFinite(line.primaryValue) || line.primaryValue <= 0) continue;
           byId[line.id] ??= line.primaryValue;
           const name = names.get(line.id);
           if (name) values[name] = line.primaryValue;
@@ -149,15 +168,20 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
       const units: Snapshot["units"] = {};
       for (const u of PRICE_UNITS) if (byId[u.id]) units[u.id] = byId[u.id];
       const leagueUrl = (await loadLeagues().catch(() => [] as PriceLeague[])).find((l) => l.name === league)?.url;
-      prices.snapshot = { league, fetchedAt: Date.now(), values, units, categories: CATEGORIES.length, trends, leagueUrl, pages };
-      prices.error = "";
+      if (mine !== generation) return;
+      prices.snapshot = { league, fetchedAt: Date.now(), values, units, categories: CATEGORIES.length - failures.length, trends, leagueUrl, pages };
+      prices.error = failures.length ? `Incomplete prices for ${league}: ${failures.sort().join(", ")}` : "";
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prices.snapshot));
       debugLog(`prices: ${Object.keys(values).length} prices of ${league} fetched (1 div = ${units.divine ? (units.divine / (units.exalted ?? 1)).toFixed(1) : "?"} ex)`);
     } catch (e) {
+      if (mine !== generation) return;
       prices.error = String(e);
       debugLog(`prices: failed: ${e}`);
     } finally {
-      loading = null;
+      if (mine === generation) {
+        loading = null;
+        loadingKey = null;
+      }
     }
   })();
   return loading;
@@ -174,8 +198,8 @@ export function ninjaUrl(name: string): string | undefined {
 export function priceLabel(name: string, units: string[], count = 1): string {
   const s = prices.snapshot;
   const value = s?.values[name];
-  if (!s || value === undefined) return "";
-  return PRICE_UNITS.filter((u) => units.includes(u.id) && s.units[u.id])
+  if (!s || value === undefined || !Number.isFinite(value) || value <= 0 || !Number.isSafeInteger(count) || count <= 0) return "";
+  return PRICE_UNITS.filter((u) => units.includes(u.id) && Number.isFinite(s.units[u.id]) && s.units[u.id]! > 0)
     .map((u) => `${formatPrice((value * count) / s.units[u.id]!)} ${u.short}`)
     .join(" · ");
 }
@@ -190,6 +214,7 @@ export function formatPrice(v: number): string {
 /** "722 ex": an amount of the league's primary currency, in the first of the chosen units. */
 export function valueLabel(value: number, units: string[]): string {
   const s = prices.snapshot;
-  const u = PRICE_UNITS.find((x) => units.includes(x.id) && s?.units[x.id]);
+  if (!Number.isFinite(value) || value <= 0) return "";
+  const u = PRICE_UNITS.find((x) => units.includes(x.id) && Number.isFinite(s?.units[x.id]) && s!.units[x.id]! > 0);
   return s && u ? `${formatPrice(value / s.units[u.id]!)} ${u.short}` : "";
 }
