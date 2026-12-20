@@ -21,6 +21,8 @@ export interface TradeOptions {
   rarityFilter: RarityFilter;
   /** Only items needing at most this character level (levelling gear); set in the panel. */
   maxRequiredLevel?: number;
+  /** Only items of this item level or more (min) or less (max); set in the panel. */
+  itemLevel?: { min?: number; max?: number };
   /** Each value is searched from this share of the item's, in percent: 100 = the exact value. */
   minPercent: number;
   /** Which listings (the trade site's "status"); Instant Buyout by default. */
@@ -605,7 +607,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
     filters: {
       type_filters: { filters: typeFilters },
       // Corruption changes what an item can still become: search the same state.
-      misc_filters: { filters: { corrupted: { option: item.corrupted ? "true" : "false" } } },
+      misc_filters: { filters: { corrupted: { option: item.corrupted ? "true" : "false" }, ...(options.itemLevel ? { ilvl: options.itemLevel } : {}) } },
       ...(options.maxRequiredLevel ? { req_filters: { filters: { lvl: { max: options.maxRequiredLevel } } } } : {}),
       ...(Object.keys(equipment).length ? { equipment_filters: { filters: equipment } } : {}),
     },

@@ -90,6 +90,16 @@ function setLevelLimit(text: string) {
   if (Number.isFinite(n) && n >= 1) levelLimit.value = Math.min(n, 100);
   maxRequiredLevel.value = true;
 }
+/** Only items of an item level from (or up to) the item's: for bases, whose item level sets the tiers they can roll. */
+const itemLevelOn = ref(false);
+/** "min": this item level or more; "max": or less. */
+const itemLevelSide = ref<"min" | "max">("min");
+const itemLevel = ref(props.item.itemLevel ?? 1);
+function setItemLevel(text: string) {
+  const n = Math.round(Number(text));
+  if (Number.isFinite(n) && n >= 1) itemLevel.value = Math.min(n, 100);
+  itemLevelOn.value = true;
+}
 /** The rarity searched: as the options say at first ("any": every rarity but unique). */
 const rarity = ref<SearchRarity>(startRarity(props.item, opts.value.rarityFilter));
 const preset = ref<Preset>("similar");
@@ -105,6 +115,9 @@ watch(
   () => {
     sameBase.value = opts.value.sameBase;
     maxRequiredLevel.value = false;
+    itemLevelOn.value = false;
+    itemLevelSide.value = "min";
+    itemLevel.value = props.item.itemLevel ?? 1;
     rarity.value = startRarity(props.item, opts.value.rarityFilter);
     levelLimit.value = props.item.requiredLevel ?? 1;
     apply("similar");
@@ -199,7 +212,7 @@ const excludedCurrencies=ref<string[]>([]);
 const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos","exalted","divine"];
 
 const currentQuery = () =>
-  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
+  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined, itemLevel: itemLevelOn.value ? { [itemLevelSide.value]: itemLevel.value } : undefined }, props.item),priceCurrency.value);
 
 defineExpose({ search });
 /** Opens the search on the trade site, in the browser. */
@@ -400,6 +413,23 @@ function openListing(l: Listing) {
       />
       {{ t("or less") }}
     </label>
+    <label v-if="item.itemLevel" class="check base" :title="t('Only items of this item level, or more or less: the item level of a base sets the modifier tiers it can roll.')">
+      <input v-model="itemLevelOn" type="checkbox" />
+      {{ t("Item level") }}
+      <input
+        class="level"
+        type="number"
+        min="1"
+        max="100"
+        :value="itemLevel"
+        @change="setItemLevel(($event.target as HTMLInputElement).value)"
+        @click.stop
+      />
+      <select v-model="itemLevelSide" class="side" @change="itemLevelOn = true" @click.stop>
+        <option value="min">{{ t("or more") }}</option>
+        <option value="max">{{ t("or less") }}</option>
+      </select>
+    </label>
 
     <div v-for="g in groups" :key="g.id" class="group">
       <h3>{{ t(g.title) }}</h3>
@@ -562,7 +592,7 @@ function openListing(l: Listing) {
 </template>
 
 <style scoped>
-.rarity { margin-left: 0.4em; background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 4px; padding: 0.1rem 0.3rem; font: inherit; }
+.rarity, .check .side { margin-left: 0.4em; background: var(--surface); color: var(--text); border: 1px solid var(--control); border-radius: 4px; padding: 0.1rem 0.3rem; font: inherit; }
 .trade { display: flex; flex-direction: column; gap: 0.3rem; }
 .head h2 { margin: 0; font-size: var(--fs-lg); color: var(--gold-bright); }
 .meta { margin: 0.1rem 0 0.2rem; color: var(--text-4); font-size: var(--fs-sm); }

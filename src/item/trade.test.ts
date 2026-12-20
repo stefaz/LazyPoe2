@@ -65,6 +65,9 @@ describe("tradeRows", () => {
     const filters = (q: object) => (q as Query).query.filters;
     expect(filters(tradeQuery(found, picks, OPTIONS, bow)).req_filters).toBeUndefined();
     expect(filters(tradeQuery(found, picks, { ...OPTIONS, maxRequiredLevel: 68 }, bow)).req_filters).toEqual({ filters: { lvl: { max: 68 } } });
+    expect(filters(tradeQuery(found, picks, { ...OPTIONS, itemLevel: { min: 80 } }, bow)).misc_filters).toEqual({ filters: { corrupted: { option: "false" }, ilvl: { min: 80 } } });
+    expect(filters(tradeQuery(found, picks, { ...OPTIONS, itemLevel: { max: 70 } }, bow)).misc_filters.filters.ilvl).toEqual({ max: 70 });
+    expect(filters(tradeQuery(found, picks, OPTIONS, bow)).misc_filters.filters.ilvl).toBeUndefined();
     expect(parseItem(rareGloves.replace("Requires: Level 61, 42 Dex, 42 Int", "Requirements:\nLevel: 61\nDex: 42"))!.requiredLevel).toBe(61);
   });
 
